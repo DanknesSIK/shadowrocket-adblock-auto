@@ -83,7 +83,8 @@ def check_budget(new, old=None):
     require(0 < new["expanded_rule_entries"] <= MAX_ENTRIES, "Total rule budget exceeded")
     require(0 < new["remote_bytes"] <= MAX_BYTES, "Total byte budget exceeded")
     ads = next((s for s in new["sources"] if source_key(s) == "AdvertisingLite/AdvertisingLite_Domain.list"), None)
-    require(ads and 20000 <= ads["entries"] <= 50000, "Advertising source size anomaly")
+    if ads is not None:
+        require(20000 <= ads["entries"] <= 50000, "Advertising source size anomaly")
     if old:
         previous = {source_key(s): s for s in old["sources"]}
         for source in new["sources"]:

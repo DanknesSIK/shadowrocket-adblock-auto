@@ -1,13 +1,13 @@
 {
   "settings": {
-    "name": "Shadowrocket AdBlock Auto | 轻量去广告",
-    "description": "通用广告拦截与知乎规则｜暂停补充来源和远程脚本｜每日自动构建",
+    "name": "Shadowrocket AdBlock Auto | 多仓库去广告",
+    "description": "通用广告拦截与补充重写｜停用知乎独立来源｜每日自动构建",
     "include_rules": true,
     "include_url_rewrite": true,
     "include_body_rewrite": true,
     "include_header_rewrite": false,
     "include_map_local": false,
-    "include_remote_scripts": false,
+    "include_remote_scripts": true,
     "mitm_selected_suffixes": [
       "zhihu.com",
       "bilibili.com",
@@ -95,21 +95,21 @@
       "id": "blackmatrix7-advertising",
       "url": "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rewrite/Shadowrocket/AdvertisingScript/AdvertisingScript.sgmodule",
       "format": "shadowrocket",
-      "enabled": false,
+      "enabled": true,
       "description": "补充 URL 重写"
     },
     {
       "id": "semomanli-zhihu",
       "url": "https://raw.githubusercontent.com/semomanli/Shadowrocket/main/Release/Modules/%E7%9F%A5%E4%B9%8E.sgmodule",
       "format": "shadowrocket",
-      "enabled": true,
+      "enabled": false,
       "description": "知乎独立规则；其老旧 JS 自动过滤"
     },
     {
       "id": "semomanli-xiaohongshu",
       "url": "https://raw.githubusercontent.com/semomanli/Shadowrocket/main/Release/Modules/%E5%B0%8F%E7%BA%A2%E4%B9%A6.sgmodule",
       "format": "shadowrocket",
-      "enabled": false,
+      "enabled": true,
       "description": "小红书独立规则；其老旧 JS 自动过滤"
     },
     {
@@ -179,7 +179,7 @@
       "id": "letswish-curated",
       "url": "https://raw.githubusercontent.com/letswish/Shadowrocket-Module/main/All-in-One-AdBlock.sgmodule",
       "format": "shadowrocket",
-      "enabled": false,
+      "enabled": true,
       "description": "15 App 精选规则；仅允许指定 R-Store 广告响应脚本"
     }
   ]

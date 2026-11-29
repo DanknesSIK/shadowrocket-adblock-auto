@@ -234,6 +234,8 @@ def validate(raw):
         "api.githubcopilotusercontent.com": "AI服务",
         "dns.alidns.com": "DIRECT", "nas.lan": "DIRECT",
     }
+    if not any(r[0] == "DOMAIN-SET" and "/AdvertisingLite/" in r[1] for r in rules):
+        samples.pop("ad.doubleclick.net")
     outcomes = []
     for host, expected in samples.items():
         actual = route(expanded, host=host)

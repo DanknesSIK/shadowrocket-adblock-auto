@@ -14,7 +14,7 @@ v1.1 增加每日检查后发布：北京时间 08:47 检查上游，验证通�
 - [主配置每日更新状态](../../actions/workflows/profile.yml)
 - [应急配置直链](https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/profiles/FengGe-Emergency.conf)（需提前下载；无远程规则、仅保留精确拒绝项、无自动测速；不访问远程 Tailscale）
 
-初次使用该主配置时，停用旧分流/广告模块，包括下方的 `AllApps-Auto.sgmodule`。报告不代表 iPhone 实机测试。
+主配置的 AdvertisingLite 已注释暂停，可配合下方独立 `AllApps-Auto.sgmodule` 使用。启用前停用其他旧分流和广告模块。报告不代表 iPhone 实机测试。
 
 ## 独立去广告模块（原有功能）
 
@@ -35,12 +35,12 @@ https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/dist
 
 ## 启用的来源
 
-- fmz200/wool_scripts，提供通用广告域名与 URL、Body 规则。
-- semomanli/Shadowrocket，仅启用知乎独立规则。
+- fmz200/wool_scripts，通用广告规则。
+- blackmatrix7/ios_rule_script，补充 URL 重写。
+- semomanli/Shadowrocket，小红书独立模块。
+- letswish/Shadowrocket-Module，多 App 合集及经过筛选的响应脚本。
 
-2026-11-29 为减少客户端加载量，暂停 blackmatrix7 的补充重写、小红书独立模块和 letswish 合集。远程脚本开关已关闭。其他来源继续保存在 `sources.json`，需要时可以恢复。
-
-暂停补充来源会减少部分 App 的精细去广告覆盖。解密域名依据保留来源重新生成。模块体积、规则数和解密域名数量见 [构建报告](dist/build-report.json)，实际内存占用需要在手机上验证。
+知乎独立来源 `semomanli-zhihu` 已停用。综合来源中仍可能包含知乎相关条目。此前暂停的补充来源已恢复，远程脚本开关已启用，继续使用现有脚本文件和服务域名白名单。构建报告记录当前脚本和来源清单。
 
 ## 自动更新
 
