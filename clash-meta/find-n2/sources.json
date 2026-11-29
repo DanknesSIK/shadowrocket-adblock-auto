@@ -47,11 +47,7 @@
     "pikpakGroup": "PikPak-Auto",
     "pikpakAutoGroup": "PikPak-自动测速",
     "pikpakSelector": "PikPak-Select",
-    "excludedNodeNames": [
-      "中转线路2-新加坡OVH01",
-      "中转线路2-日本01",
-      "中转线路2-香港自有机房01"
-    ],
+    "excludedNodeNames": [],
     "pikpakRequired": [
       "DOMAIN-KEYWORD,mypikpak",
       "DOMAIN-SUFFIX,pikpak.me"

@@ -218,15 +218,18 @@ test('supports bare-dash group entries without inserting groups into nested node
   assert.equal(await readFile(input, 'utf8'), source);
 });
 
-test('excludes the three screenshot nodes without excluding neighboring line-2 nodes', async t => {
+test('restores screenshot nodes while keeping regional and metadata filters', async t => {
   const { input, output } = await workspace(t, profile());
   succeeds(run(input, output));
   const result = await readFile(output, 'utf8');
-  const removed = ['中转线路2-新加坡OVH01', '中转线路2-日本01', '中转线路2-香港自有机房01'];
+  const restored = ['中转线路2-新加坡OVH01', '中转线路2-日本01', '中转线路2-香港自有机房01'];
   for (const name of ['PikPak-Auto', 'PikPak-自动测速', 'ChatGPT-NonHK', 'ChatGPT-自动测速']) {
     const value = field(group(result, name), 'exclude-filter').replace(/^'|'$/g, '');
     const filter = new RegExp(value.replace(/^\(\?i\)/, ''), 'i');
-    for (const node of removed) assert.ok(filter.test(node), `${name} must exclude ${node}`);
+    for (const node of restored) {
+      const excludedByRegion = name.startsWith('ChatGPT') && node.includes('香港');
+      assert.equal(filter.test(node), excludedByRegion, `${name} must only apply its regional filter to ${node}`);
+    }
     for (const node of ['剩余流量：6TB', '过期时间：2027-01-01', '网址：https://example.com', '回家页:https://example.com']) {
       assert.ok(filter.test(node), `${name} must not offer subscription metadata as a node`);
     }
