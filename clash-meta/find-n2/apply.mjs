@@ -24,25 +24,11 @@ function sequenceValue(value) {
   return value.replace(/[ \t]+#.*$/, '').trim().replace(/^(['"])(.*)\1$/, '$2');
 }
 
-function sequenceValues(block) {
-  const first = /^([ \t]*)-[ \t]+/m.exec(block);
-  if (!first) throw new Error('Missing block sequence');
-  return [...block.matchAll(new RegExp('^' + first[1] + '-[ \\t]+([^\\r\\n]+)', 'gm'))]
-    .map(match => sequenceValue(match[1]));
-}
-
-function prependSequence(input, name, lines) {
-  if (lines.length === 0) return input;
-  const expression = new RegExp('(^' + name + ':[ \\t]*(?:#.*)?\\r?\\n)((?:[ \\t]*(?:#.*)?\\r?\\n)*)([ \\t]*)-(?=\\s)', 'm');
-  if (!expression.test(input)) throw new Error('Missing block sequence: ' + name);
-  return input.replace(expression, (_, header, comments, indent) =>
-    header + comments + lines.map(line => indent + line + endline).join('') + indent + '-');
-}
-
 function autoGroup(name, policy, lazy) {
   return [
     '- name: ' + name,
     '  type: url-test',
+    '  hidden: true',
     '  include-all: true',
     "  exclude-filter: '" + policy.excludeFilter + "'",
     '  url: ' + policy.healthUrl,
@@ -65,40 +51,79 @@ function selectorGroup(name, auto, excludeFilter) {
   ];
 }
 
-const pikpak = settings.pikpakGroup;
-const pikpakSelector = settings.pikpakSelector;
-const { chatgpt } = settings;
-const existingGroups = sequenceValues(topLevelBlock(clean, 'proxy-groups')[0])
-  .map(value => {
-    const name = /^\{\s*name:\s*([^,}]+)/.exec(value)?.[1] ?? value.replace(/^name:\s*/, '');
-    return name.trim().replace(/^(['"])(.*)\1$/, '$2');
-  });
-const newGroups = [];
-if (!existingGroups.includes(pikpak)) newGroups.push(...autoGroup(pikpak, settings, false));
-if (!existingGroups.includes(chatgpt.group)) newGroups.push(...autoGroup(chatgpt.group, chatgpt, true));
-if (!existingGroups.includes(pikpakSelector)) newGroups.push(...selectorGroup(pikpakSelector, pikpak, settings.excludeFilter));
-if (!existingGroups.includes(chatgpt.selector)) newGroups.push(...selectorGroup(chatgpt.selector, chatgpt.group, chatgpt.excludeFilter));
-let result = prependSequence(clean, 'proxy-groups', newGroups);
+function aliasGroup(name, target) {
+  return [
+    '- name: ' + name,
+    '  type: select',
+    '  hidden: true',
+    '  proxies: [' + target + ']'
+  ];
+}
 
-const knownRoutes = new Map([
-  ['RULE-SET,noir-pikpak,' + pikpak, 'RULE-SET,noir-pikpak,' + pikpakSelector],
-  ['RULE-SET,shared-chatgpt,' + chatgpt.group, 'RULE-SET,shared-chatgpt,' + chatgpt.selector]
+// Replace managed entries as well as adding missing ones. The original helper
+// only appended Select groups, leaving the visible Auto tabs unselectable.
+function updateGroups(input, replacements, aliases) {
+  const match = topLevelBlock(input, 'proxy-groups');
+  const block = match[0];
+  const first = /^([ \t]*)-[ \t]+/m.exec(block);
+  if (!first) throw new Error('Missing proxy-groups sequence');
+  const indent = first[1];
+  const starts = [...block.matchAll(new RegExp('^' + indent + '-[ \\t]+', 'gm'))];
+  const managedNames = new Set([...replacements.keys(), ...aliases.keys()]);
+  const retained = [];
+  const existingAliases = new Set();
+  for (let index = 0; index < starts.length; index++) {
+    const entry = block.slice(starts[index].index, starts[index + 1]?.index ?? block.length);
+    const nameValue = /(?:^|[,\{])[ \t]*name:[ \t]*([^,}\r\n]+)/m.exec(entry.replace(/^\s*-\s*/, ''))?.[1]
+      ?? /^[ \t]+name:[ \t]*([^\r\n]+)/m.exec(entry)?.[1];
+    const name = nameValue === undefined ? null : sequenceValue(nameValue);
+    if (aliases.has(name)) existingAliases.add(name);
+    if (!managedNames.has(name)) retained.push(entry);
+  }
+  const render = lines => lines.map(line => indent + line + endline).join('');
+  const entries = [...replacements.entries()];
+  const selectors = entries.filter(([, lines]) => lines.includes('  type: select'));
+  const helpers = entries.filter(([, lines]) => !lines.includes('  type: select'));
+  let updated = block.slice(0, first.index)
+    + selectors.map(([, lines]) => render(lines)).join('')
+    + retained.map(entry => entry.endsWith('\n') ? entry : entry + endline).join('')
+    + helpers.map(([, lines]) => render(lines)).join('');
+  for (const name of existingAliases) updated += render(aliasGroup(name, aliases.get(name)));
+  return input.slice(0, match.index) + updated + input.slice(match.index + block.length);
+}
+
+const pikpak = settings.pikpakGroup;
+const { chatgpt } = settings;
+let result = updateGroups(clean, new Map([
+  [pikpak, selectorGroup(pikpak, settings.pikpakAutoGroup, settings.excludeFilter)],
+  [chatgpt.group, selectorGroup(chatgpt.group, chatgpt.autoGroup, chatgpt.excludeFilter)],
+  [settings.pikpakAutoGroup, autoGroup(settings.pikpakAutoGroup, settings, false)],
+  [chatgpt.autoGroup, autoGroup(chatgpt.autoGroup, chatgpt, true)]
+]), new Map([
+  [settings.pikpakSelector, pikpak],
+  [chatgpt.selector, chatgpt.group]
+]));
+
+const managedRoutes = [
+  settings.adRule,
+  'RULE-SET,noir-pikpak,' + pikpak,
+  'RULE-SET,shared-chatgpt,' + chatgpt.group
+];
+const obsoleteRoutes = new Set([
+  ...managedRoutes,
+  'RULE-SET,noir-pikpak,' + settings.pikpakSelector,
+  'RULE-SET,shared-chatgpt,' + chatgpt.selector
 ]);
-const managedRoutes = new Set(knownRoutes.values());
-const seenRoutes = new Set();
 const rulesBlock = topLevelBlock(result, 'rules');
-const updatedRules = rulesBlock[0].replace(/^([ \t]*-[ \t]+)([^\r\n]+)(\r?\n|$)/gm, (line, prefix, value, ending) => {
-  const oldRule = sequenceValue(value);
-  const rule = knownRoutes.get(oldRule) ?? oldRule;
-  if (!managedRoutes.has(rule)) return line;
-  if (seenRoutes.has(rule)) return '';
-  seenRoutes.add(rule);
-  return prefix + value.replace(oldRule, () => rule) + ending;
+const ruleIndent = /^([ \t]*)-[ \t]+/m.exec(rulesBlock[0])?.[1];
+if (ruleIndent === undefined) throw new Error('Missing rules sequence');
+const updatedRules = rulesBlock[0].replace(/^([ \t]*-[ \t]+)([^\r\n]+)(\r?\n|$)/gm, (line, prefix, value) => {
+  return obsoleteRoutes.has(sequenceValue(value)) ? '' : line;
 });
-result = result.slice(0, rulesBlock.index) + updatedRules + result.slice(rulesBlock.index + rulesBlock[0].length);
-const existingRules = sequenceValues(updatedRules);
-const newRules = [settings.adRule, ...managedRoutes].filter(rule => !existingRules.includes(rule));
-result = prependSequence(result, 'rules', newRules.map(rule => '- ' + rule));
+// Place the service routes before generic DIRECT/MATCH rules on every upgrade.
+const routedRules = updatedRules.replace(/^(rules:[^\r\n]*\r?\n)/,
+  header => header + managedRoutes.map(rule => ruleIndent + '- ' + rule + endline).join(''));
+result = result.slice(0, rulesBlock.index) + routedRules + result.slice(rulesBlock.index + rulesBlock[0].length);
 
 const match = topLevelBlock(result, 'rule-providers');
 let providers = match[0];
@@ -131,3 +156,4 @@ result = result.slice(0, match.index) + providers + result.slice(match.index + m
 
 await writeFile(output, result, { flag: 'wx' });
 console.log('Prepared a private local profile with automatic and manual choices for PikPak and ChatGPT.');
+
