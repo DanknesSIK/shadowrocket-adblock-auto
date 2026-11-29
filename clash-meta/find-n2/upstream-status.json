@@ -161,8 +161,8 @@
     },
     {
       "path": "pikpak.list",
-      "rules": 8,
-      "sha256": "541b7c3c76581d5956d2de4e366a5e75374fd5eebcc9b4dd6665553253f772dc"
+      "rules": 20,
+      "sha256": "85d7c53b2a849020eb9c2ffe020c65a0578e76f4e7728a0b795774367f3368a3"
     },
     {
       "path": "licenses/ACL4SSR-LICENCE",
