@@ -117,6 +117,12 @@ def accepts(section, line, cfg, source_id=None):
         return False
     if section == "Script":
         return approved_script(line, cfg, source_id)
+    if section == "URL Rewrite":
+        normalized = re.sub(r"\\+", "", line.lower().replace("[.]", "."))
+        if "access.mypikpak.com/access_controller/v1/area_accessible" in normalized:
+            # This is a service region check, not an advertisement. It must
+            # reach PikPak through the configured proxy, not be suppressed.
+            return False
     if protected(line, cfg["protected_domain_suffixes"]):
         return False
     if re.search(r"\b(ca-p12|ca-passphrase|password|authorization|set-cookie|cookie)\b", line, re.I):

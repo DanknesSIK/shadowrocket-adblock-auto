@@ -10,13 +10,15 @@
 - `ChatGPT-NonHK` 同样是可手动选择的入口，第一项 `ChatGPT-自动测速` 用于恢复自动选择。自动和手动选择均按节点名称排除香港线路。无非香港候选节点时，自动组使用 `REJECT`。香港节点仍可用于 PikPak。两个自动组均为 30 分钟测速、150 毫秒切换容差。
 - 在 Clash Meta 的「代理」页直接进入原来的 `PikPak-Auto` 或 `ChatGPT-NonHK` 标签，点具体节点即手动切换。自动子组设置 `hidden: true`，供入口调用；支持隐藏标记的客户端不会再单独显示这些辅助标签。旧配置中已有的 `PikPak-Select` / `ChatGPT-Select` 会保留为隐藏兼容入口，避免其他规则引用失效；不会新建这两个旧菜单。
 - `sources.json` 的 `consumer.excludedNodeNames` 当前为空，不额外按完整节点名称排除候选。元信息过滤和 ChatGPT 的香港地区过滤继续生效。
-- 按设备原配置镜像 31 份 ACL4SSR 列表。对 PikPak 独立规则保留 `mypikpak` 和 `pikpak.me` 的匹配。
+- PikPak 按 Android 包名 `com.pikcloud.pikpak` 优先进入代理组，覆盖可识别的应用连接、未知域名与纯 IP 请求；官网及备用域名、已核实的 STUN 地址另有独立规则。每条 PikPak 代理规则后紧接相同条件的 `REJECT`，防止节点不支持 UDP 时继续落入国内直连。两个 PikPak 组按类型排除 Direct/Pass 等旁路出口，空组使用 `REJECT`。
+- 已确认的 PikPak 域名通过 `nameserver-policy` 使用显式指定 `PikPak-Auto` 的 DoH；原节点域名解析与其他 DNS 策略保留。生成器将配置设为规则模式，并确保按需进程识别启用。Android VPN 必须接管 PikPak；应用绕过、VPN 未运行和无法识别的连接不受这份规则控制。
+- 按设备原配置镜像 31 份 ACL4SSR 列表。PikPak 镜像在既有上游基础上补齐官网源码认可的 13 个根域。证据、边界和验证方法见 [PikPak 代理出口说明](PIKPAK-ROUTING.md)。
 - GitHub Actions 每天北京时间约 09:23 检查上游提交，校验格式、数量和许可，再用一次提交发布。失败时 GitHub 上保留上一次成功的规则。定时运行可能延迟。
 - Clash Meta 从固定的镜像地址刷新规则提供者，间隔为 24 小时。设备必须先导入本机生成的配置并运行。公开规则更新无需重新导入。配置组这类结构性变更需要重新生成和导入。
 
 ## 在本机生成完整配置
 
-使用当前配置的 YAML 导出或原始「ACL4SSR 整包」配置。脚本生成一份新文件，将已有的 PikPak / ChatGPT 自动组升级为可选入口，并更新自动子组参数；其他节点、订阅和分流组保留。服务分流规则会移到通用直连和兜底规则前，指向可选入口。重复执行不会新增重复分组。生成文件含自己的节点信息，请仅留在自己的设备。
+使用当前配置的 YAML 导出或原始「ACL4SSR 整包」配置。脚本生成一份新文件，将已有的 PikPak / ChatGPT 自动组升级为可选入口，并更新自动子组参数；其他节点、订阅和分流组保留。服务分流与拒绝回退规则会移到通用直连和兜底规则前，合并 PikPak 专属 DNS 策略。`dns.nameserver-policy` 须使用块映射；已有 PikPak 域名及其子域的冲突 DNS 策略会替换，无关策略保留。重复执行不会新增重复分组。生成文件含自己的节点信息，请仅留在自己的设备。
 
 ```bash
 node clash-meta/find-n2/apply.mjs Current-ACL4SSR.yaml FindN2-ACL4SSR.yaml

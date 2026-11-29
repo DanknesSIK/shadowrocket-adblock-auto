@@ -1,9 +1,9 @@
 {
   "sources_enabled": 4,
-  "total_rules": 3518,
+  "total_rules": 3517,
   "mitm_hosts": 62,
-  "bytes": 184544,
-  "sha256": "348bd12c3874a599cd79391a047a11e997c240209cc7ced7f16a6e086670772b",
+  "bytes": 184470,
+  "sha256": "8bff01775f25eb83ef14af19702fbb4ef0102677cb19c8471e182177d359b441",
   "remote_js_enabled": true,
   "enabled_script_count": 19,
   "script_urls": [
@@ -24,9 +24,9 @@
       "counts": {
         "Rule": 2718,
         "duplicate": 160,
-        "filtered": 355,
+        "filtered": 356,
         "disabled": 801,
-        "URL Rewrite": 497,
+        "URL Rewrite": 496,
         "Body Rewrite": 71
       }
     },

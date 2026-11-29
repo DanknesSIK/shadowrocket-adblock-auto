@@ -10,6 +10,9 @@ on:
       - 'scripts/validate_profile.py'
       - 'scripts/update_profile.py'
       - 'profile_tests/**'
+      - 'clash-meta/find-n2/sources.json'
+      - 'clash-meta/find-n2/mirror/pikpak.list'
+      - 'clash-meta/shared/**'
       - '.github/workflows/profile.yml'
 
 permissions:
@@ -26,6 +29,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -39,7 +44,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add profiles/FengGe.conf profiles/FengGe-Emergency.conf profiles/validation-report.json
+          git add profiles/FengGe.conf profiles/FengGe-Emergency.conf profiles/FengGe-PikPak-Strict.conf profiles/validation-report.json
           if git diff --cached --quiet; then
             echo "Checked; no source or configuration changes."
           else

@@ -40,6 +40,7 @@ function autoGroup(name, policy, lazy) {
     '  hidden: true',
     '  include-all: true',
     "  exclude-filter: '" + policy.excludeFilter.replaceAll("'", "''") + "'",
+    ...(policy.excludeType ? ['  exclude-type: ' + policy.excludeType] : []),
     '  url: ' + policy.healthUrl,
     '  expected-status: ' + policy.healthStatus,
     '  interval: ' + policy.testIntervalSeconds,
@@ -49,13 +50,14 @@ function autoGroup(name, policy, lazy) {
   ];
 }
 
-function selectorGroup(name, auto, excludeFilter) {
+function selectorGroup(name, auto, excludeFilter, excludeType) {
   return [
     '- name: ' + name,
     '  type: select',
     '  proxies: [' + auto + ']',
     '  include-all: true',
     "  exclude-filter: '" + excludeFilter.replaceAll("'", "''") + "'",
+    ...(excludeType ? ['  exclude-type: ' + excludeType] : []),
     '  empty-fallback: REJECT'
   ];
 }
@@ -108,7 +110,7 @@ const pikpak = settings.pikpakGroup;
 const pikpakPolicy = servicePolicy(settings);
 const chatgpt = servicePolicy(settings.chatgpt);
 let result = updateGroups(clean, new Map([
-  [pikpak, selectorGroup(pikpak, settings.pikpakAutoGroup, pikpakPolicy.excludeFilter)],
+  [pikpak, selectorGroup(pikpak, settings.pikpakAutoGroup, pikpakPolicy.excludeFilter, pikpakPolicy.excludeType)],
   [chatgpt.group, selectorGroup(chatgpt.group, chatgpt.autoGroup, chatgpt.excludeFilter)],
   [settings.pikpakAutoGroup, autoGroup(settings.pikpakAutoGroup, pikpakPolicy, false)],
   [chatgpt.autoGroup, autoGroup(chatgpt.autoGroup, chatgpt, true)]
@@ -117,9 +119,19 @@ let result = updateGroups(clean, new Map([
   [chatgpt.selector, chatgpt.group]
 ]));
 
-const managedRoutes = [
-  settings.adRule,
-  'RULE-SET,noir-pikpak,' + pikpak,
+// Mihomo skips a matching proxy rule when the selected node lacks UDP support.
+// An adjacent identical REJECT rule prevents falling through to China/DIRECT.
+const pikpakMatchers = [
+  ...settings.pikpakProcesses.map(name => ['PROCESS-NAME,' + name, '']),
+  ...settings.pikpakRequired.map(rule => [rule, '']),
+  ...settings.pikpakIpCidrs.map(cidr => ['IP-CIDR,' + cidr, ',no-resolve']),
+  ['RULE-SET,noir-pikpak', '']
+];
+const managedRoutes = [settings.adRule,
+  ...pikpakMatchers.flatMap(([matcher, options]) => [
+    matcher + ',' + pikpak + options,
+    matcher + ',REJECT' + options
+  ]),
   'RULE-SET,shared-chatgpt,' + chatgpt.group
 ];
 const obsoleteRoutes = new Set([
@@ -167,6 +179,73 @@ for (const [name, filename, location] of [
 }
 result = result.slice(0, match.index) + providers + result.slice(match.index + match[0].length);
 
+function setTopLevelScalar(input, key, value) {
+  const expression = new RegExp('^' + key + ':[^\\r\\n]*(?:\\r?\\n|$)', 'm');
+  const line = key + ': ' + value + endline;
+  return expression.test(input) ? input.replace(expression, line) : line + input;
+}
+
+function securePikPakDns(input) {
+  const found = topLevelBlock(input, 'dns');
+  const lines = found[0].replaceAll('\r\n', '\n').split('\n');
+  if (lines.at(-1) === '') lines.pop();
+  const indent = /^([ \t]+)[^\s#]/m.exec(found[0])?.[1] ?? '  ';
+  const child = new RegExp('^' + indent + '[^ \\t#]');
+  const scalar = (key, value) => {
+    const index = lines.findIndex(line => line.startsWith(indent + key + ':'));
+    const replacement = indent + key + ': ' + value;
+    if (index < 0) lines.push(replacement); else lines[index] = replacement;
+  };
+  scalar('enable', 'true');
+  scalar('prefer-h3', 'false');
+  // Node hostnames must bootstrap without recursively requiring PikPak-Auto.
+  if (!lines.some(line => line.startsWith(indent + 'proxy-server-nameserver:'))) {
+    lines.push(indent + 'proxy-server-nameserver: [system]');
+  }
+  const start = lines.findIndex(line => line.startsWith(indent + 'nameserver-policy:'));
+  let end = start + 1;
+  const kept = [];
+  let policyIndent = indent + '  ';
+  if (start >= 0) {
+    const tail = lines[start].slice((indent + 'nameserver-policy:').length).trim();
+    if (tail && tail !== '{}' && !tail.startsWith('#')) {
+      throw new Error('Expand dns.nameserver-policy to a block mapping before applying');
+    }
+    while (end < lines.length && !child.test(lines[end])) end++;
+    const old = lines.slice(start + 1, end);
+    const firstEntry = old.find(line => /^\s*[^\s#][\s\S]*:[ \t]*(?:\S|$)/.test(line));
+    if (firstEntry) policyIndent = /^\s*/.exec(firstEntry)[0];
+    const entry = new RegExp('^' + policyIndent + '(?:["\']([^"\']+)["\']|([^:#][^:]*)):[ \\t]*(.*)$');
+    let index = 0;
+    while (index < old.length) {
+      const parsed = entry.exec(old[index]);
+      if (!parsed) { kept.push(old[index++]); continue; }
+      let next = index + 1;
+      while (next < old.length && !entry.test(old[next])) next++;
+      const key = (parsed[1] ?? parsed[2]).trim();
+      const plain = key.replace(/^(?:\+\.|\*\.)/, '');
+      const managed = key === 'rule-set:noir-pikpak' || settings.pikpakDnsDomains.some(domain =>
+        plain === domain || plain.endsWith('.' + domain));
+      if (!managed) kept.push(...old.slice(index, next));
+      index = next;
+    }
+  }
+  const policies = [
+    indent + 'nameserver-policy:',
+    ...settings.pikpakDnsDomains.map(domain => policyIndent + "'+." + domain + "': " + JSON.stringify(settings.pikpakDnsServers)),
+    policyIndent + "'rule-set:noir-pikpak': " + JSON.stringify(settings.pikpakDnsServers),
+    ...kept
+  ];
+  if (start < 0) lines.push(...policies); else lines.splice(start, end - start, ...policies);
+  return input.slice(0, found.index) + lines.join(endline) + endline + input.slice(found.index + found[0].length);
+}
+
+result = setTopLevelScalar(result, 'mode', 'rule');
+if (!/^find-process-mode:[ \t]*['"]?(?:strict|always)['"]?(?:[ \t]*(?:#.*)?)?$/m.test(result.replaceAll('\r\n', '\n'))) {
+  result = setTopLevelScalar(result, 'find-process-mode', 'strict');
+}
+result = securePikPakDns(result);
+
 await writeFile(output, result, { flag: 'wx' });
-console.log('Prepared a private local profile with automatic and manual choices for PikPak and ChatGPT.');
+console.log('Prepared a private profile with PikPak proxy-only routing, guarded UDP, and proxied service DNS.');
 

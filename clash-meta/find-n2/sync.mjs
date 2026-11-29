@@ -87,7 +87,7 @@ const pikpak = checkedPikPak(pikpakText);
 const pikpakOutput = [
   '# PikPak rules derived from blackmatrix7/ios_rule_script; original author: tugepaopao.',
   '# Source: ' + raw(manifest.pikpak, pikpakSha, manifest.pikpak.path).href,
-  '# See licenses/blackmatrix7-LICENSE. Two service domains are ensured locally.',
+  '# See licenses/blackmatrix7-LICENSE. Service domain coverage is ensured locally.',
   ...pikpak, ''
 ].join('\n');
 files.set('pikpak.list', pikpakOutput);
@@ -117,3 +117,4 @@ const report = {
 };
 await writeFile(reportPath, JSON.stringify(report, null, 2) + '\n');
 console.log('Checked ' + manifest.acl.paths.length + ' ACL4SSR lists and ' + pikpak.length + ' PikPak rules.');
+

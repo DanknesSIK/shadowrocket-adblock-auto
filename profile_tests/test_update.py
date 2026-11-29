@@ -57,7 +57,7 @@ class UpdateTests(unittest.TestCase):
         raw = updater.pin(TEMPLATE, SHA)
         _, _, rules = validator.check_profile(raw)
         refs = [r[1] for r in rules if r[0] in {"RULE-SET", "DOMAIN-SET"}]
-        self.assertEqual(len(refs), 18)
+        self.assertEqual(len(refs), 17)
         self.assertTrue(all(validator.SOURCE_PATTERN.fullmatch(u).group(1) == SHA for u in refs))
         self.assertNotIn("/master/rule/", raw.decode())
 
@@ -129,11 +129,15 @@ class UpdateTests(unittest.TestCase):
         emergency = (root / "profiles/FengGe-Emergency.conf").read_bytes()
         self.assertEqual(result["emergency_profile"]["sha256"], hashlib.sha256(emergency).hexdigest())
         self.assertEqual(updater.check_emergency(emergency), 10)
+        strict = (root / "profiles/FengGe-PikPak-Strict.conf").read_bytes()
+        self.assertEqual(result["pikpak_strict_profile"]["sha256"], hashlib.sha256(strict).hexdigest())
+        self.assertEqual(validator.check_pikpak_strict(strict), 8)
 
     def test_unrelated_upstream_commit_does_not_rewrite_outputs(self):
         root = self.workspace(updater.pin(TEMPLATE, SHA))
         emergency = updater.emergency_profile(updater.pin(TEMPLATE, SHA))
         (root / "profiles/FengGe-Emergency.conf").write_bytes(emergency)
+        (root / "profiles/FengGe-PikPak-Strict.conf").write_bytes(updater.pikpak_strict_profile(updater.pin(TEMPLATE, SHA)))
         before = {p.name: p.read_bytes() for p in (root / "profiles").iterdir()}
         with patch("update_profile.validate", side_effect=report):
             self.assertFalse(updater.update(root, "b" * 40))
@@ -175,6 +179,45 @@ class UpdateTests(unittest.TestCase):
                  ["DOMAIN", "hermes.staru.icu", "REJECT"], ["FINAL", "PROXY"]]
         self.assertEqual(validator.route(rules, host="hermes.staru.icu", ip="100.123.3.89"), "REJECT")
         self.assertEqual(validator.route(rules, ip="100.123.3.89"), "TAILSCALE")
+
+    def test_pikpak_domains_and_exact_stun_ip_precede_domestic_fallback(self):
+        sections, _, rules = validator.check_profile(updater.pin(TEMPLATE, SHA))
+        consumer = json.loads((ROOT / "clash-meta/find-n2/sources.json").read_text())["consumer"]
+        for row in consumer["pikpakRequired"]:
+            kind, domain = row.split(",")
+            if kind == "DOMAIN-SUFFIX":
+                for host in (domain, "access." + domain):
+                    self.assertEqual(validator.route(rules, host=host, country="CN"), "PikPak自动")
+        self.assertEqual(validator.route(rules, ip="43.160.172.169", country="CN"), "PikPak自动")
+        self.assertEqual(validator.route(rules, ip="43.160.172.170", country="CN"), "国内服务")
+        general = dict(line.split(" = ", 1) for line in sections["General"])
+        self.assertEqual(general["dns-server"], "https://dns.alidns.com/dns-query")
+        self.assertEqual(general["fallback-dns-server"], "system")
+
+    def test_strict_profile_has_no_direct_route_and_starts_with_reject(self):
+        strict = updater.pikpak_strict_profile(updater.pin(TEMPLATE, SHA))
+        self.assertEqual(validator.check_pikpak_strict(strict), 8)
+        sections = validator.parse_config(strict.decode())
+        self.assertNotIn("url-test", "\n".join(sections["Proxy Group"]))
+        rules = [line.split(",") for line in sections["Rule"]]
+        for host in ("unknown-cdn.example", "www.qq.com", "www.apple.com"):
+            self.assertEqual(validator.route(rules, host=host, country="CN"), "PikPak严格")
+        for before, after in (
+                (b"FINAL,PikPak", b"FINAL,DIRECT-PikPak"),
+                (b"policy-select-name=REJECT", b"policy-select-name=PROXY"),
+                (b"select,REJECT,", b"select,REJECT,DIRECT,"),
+                (b"udp-policy-not-supported-behaviour = REJECT", b"udp-policy-not-supported-behaviour = DIRECT"),
+                (b"fallback-dns-server = https://cloudflare-dns.com/dns-query#proxy", b"fallback-dns-server = system")):
+            with self.subTest(mutation=before), self.assertRaises(ValueError):
+                validator.check_pikpak_strict(strict.replace(before, after))
+
+    def test_failed_strict_validation_does_not_publish_any_profile(self):
+        root = self.workspace(TEMPLATE.encode())
+        before = {p.name: p.read_bytes() for p in (root / "profiles").iterdir()}
+        with patch("update_profile.validate", side_effect=report), patch("update_profile.check_pikpak_strict", side_effect=ValueError("unsafe strict profile")):
+            with self.assertRaisesRegex(ValueError, "unsafe strict profile"):
+                updater.update(root, SHA)
+        self.assertEqual(before, {p.name: p.read_bytes() for p in (root / "profiles").iterdir()})
 
 if __name__ == "__main__":
     unittest.main()

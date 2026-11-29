@@ -42,9 +42,15 @@ const initialRules = `  - GEOIP,CN,DIRECT
   - DOMAIN,adx.ads.heytapmobi.com,REJECT
   - MATCH,Personal-routing
 `;
+const settings = JSON.parse(await readFile(new URL('sources.json', import.meta.url), 'utf8')).consumer;
 const expectedRoutes = [
   'DOMAIN,adx.ads.heytapmobi.com,REJECT',
-  'RULE-SET,noir-pikpak,PikPak-Auto',
+  ...[
+    ...settings.pikpakProcesses.map(name => ['PROCESS-NAME,' + name, '']),
+    ...settings.pikpakRequired.map(rule => [rule, '']),
+    ...settings.pikpakIpCidrs.map(cidr => ['IP-CIDR,' + cidr, ',no-resolve']),
+    ['RULE-SET,noir-pikpak', '']
+  ].flatMap(([matcher, options]) => [matcher + ',PikPak-Auto' + options, matcher + ',REJECT' + options]),
   'RULE-SET,shared-chatgpt,ChatGPT-NonHK',
 ];
 
@@ -119,6 +125,12 @@ function assertManagedGroups(yaml, aliases) {
     assert.equal(field(automatic, 'hidden'), 'true');
     assert.equal(field(automatic, 'interval'), '1800');
     assert.equal(field(automatic, 'tolerance'), '150');
+    assert.equal(field(selector, 'empty-fallback'), 'REJECT');
+    assert.equal(field(automatic, 'empty-fallback'), 'REJECT');
+    if (entry.startsWith('PikPak')) {
+      assert.equal(field(selector, 'exclude-type'), 'Direct|Compatible|Pass|PassRule|Rematch');
+      assert.equal(field(automatic, 'exclude-type'), field(selector, 'exclude-type'));
+    }
     assert.equal(field(selector, 'exclude-filter'), field(automatic, 'exclude-filter'));
     if (aliases) {
       const compatibility = group(yaml, alias);
@@ -240,4 +252,79 @@ test('restores screenshot nodes while keeping regional and metadata filters', as
       assert.ok(!filter.test('中转线路2-香港自有机房02'), 'retain the fourth visible node for PikPak');
     }
   }
+});
+
+test('PikPak app, official backup domains, and STUN IP cannot fall through to DIRECT on unsupported UDP', async t => {
+  const { input, output } = await workspace(t, profile());
+  succeeds(run(input, output));
+  const rules = ruleValues(await readFile(output, 'utf8'));
+  // Model the documented Mihomo UDP skip behavior to check routing order.
+  function choose({ process = '', host = '', ip = '', udp = false, supportsUdp = true }) {
+    for (const rule of rules) {
+      const [type, value, policy] = rule.split(',');
+      const matches = type === 'PROCESS-NAME' ? process === value
+        : type === 'DOMAIN' ? host === value
+        : type === 'DOMAIN-SUFFIX' ? host === value || host.endsWith('.' + value)
+        : type === 'DOMAIN-KEYWORD' ? host.includes(value)
+        : type === 'IP-CIDR' ? ip + '/32' === value
+        : type === 'GEOIP' || type === 'MATCH';
+      if (!matches) continue;
+      if (policy === 'PikPak-Auto' && udp && !supportsUdp) continue;
+      return policy ?? value;
+    }
+    return 'DIRECT';
+  }
+  const flows = [
+    { process: 'com.pikcloud.pikpak', ip: '203.0.113.9' },
+    { process: 'com.pikcloud.pikpak', host: 'unknown-sdk.example' },
+    { host: 'access.pikpakdrive.com' },
+    { host: 'config.pikpak.io' },
+    { host: 'api-drive.mypikpak.com' },
+    { ip: '43.160.172.169' },
+  ];
+  for (const flow of flows) {
+    assert.equal(choose(flow), 'PikPak-Auto');
+    assert.equal(choose({ ...flow, udp: true }), 'PikPak-Auto');
+    assert.equal(choose({ ...flow, udp: true, supportsUdp: false }), 'REJECT');
+  }
+  assert.equal(choose({ host: 'unrelated.example' }), 'DIRECT', 'preserve unrelated routing');
+  for (let index = 0; index < rules.length; index++) {
+    if (!rules[index].includes(',PikPak-Auto')) continue;
+    assert.equal(rules[index + 1], rules[index].replace(',PikPak-Auto', ',REJECT'));
+  }
+});
+
+test('PikPak DNS replaces conflicting service policies while preserving node bootstrap and unrelated DNS', async t => {
+  const original = profile().replace('dns:\n  enable: true\n  nameserver: [system]\n', `dns:
+  enable: false
+  prefer-h3: true
+  nameserver: [system]
+  proxy-server-nameserver: [192.0.2.53]
+  nameserver-policy:
+    'api-drive.mypikpak.com': [192.0.2.54]
+    '+.mypikpak.com': [192.0.2.55]
+    '+.corp.example':
+      - 192.0.2.56
+    'rule-set:china': [192.0.2.57]
+`).replace('mixed-port: 7890\n', 'mixed-port: 7890\nmode: direct\nfind-process-mode: off\n');
+  const { dir, input, output } = await workspace(t, original);
+  succeeds(run(input, output));
+  const result = await readFile(output, 'utf8');
+  assert.match(result, /^mode: rule$/m);
+  assert.match(result, /^find-process-mode: strict$/m);
+  assert.ok(result.includes('  enable: true\n'));
+  assert.ok(result.includes('  prefer-h3: false\n'));
+  assert.ok(result.includes('  proxy-server-nameserver: [192.0.2.53]\n'));
+  assert.ok(result.includes("    '+.corp.example':\n      - 192.0.2.56\n"));
+  assert.ok(result.includes("    'rule-set:china': [192.0.2.57]\n"));
+  assert.ok(!result.includes('192.0.2.54') && !result.includes('192.0.2.55'));
+  for (const key of ['+.mypikpak.com', '+.pikpakdrive.com', '+.pikpak.io', 'rule-set:noir-pikpak']) {
+    const line = result.split('\n').find(value => value.includes("'" + key + "':"));
+    assert.ok(line, `missing proxied DNS policy for ${key}`);
+    const resolvers = JSON.parse(line.slice(line.indexOf(': ') + 2));
+    assert.ok(resolvers.length > 0 && resolvers.every(value => value.endsWith('#PikPak-Auto')));
+  }
+  const again = join(dir, 'again.yaml');
+  succeeds(run(output, again));
+  assert.equal(await readFile(again, 'utf8'), result);
 });

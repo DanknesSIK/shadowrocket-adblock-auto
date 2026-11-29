@@ -22,6 +22,15 @@ class BuilderTests(unittest.TestCase):
         self.assertEqual(len(parsed["URL Rewrite"]), 1)
         self.assertEqual(len(parsed["MITM"]), 1)
 
+    def test_pikpak_region_check_is_not_treated_as_an_advertisement(self):
+        cfg = {"protected_domain_suffixes": []}
+        for line in (
+                "https://access.mypikpak.com/access_controller/v1/area_accessible - reject",
+                r"^https:\/\/access\.mypikpak\.com\/access_controller\/v1\/area_accessible - reject"):
+            self.assertFalse(accepts("URL Rewrite", line, cfg))
+        self.assertTrue(accepts("URL Rewrite", "https://access.mypikpak.com/advertisement - reject", cfg))
+        self.assertTrue(accepts("URL Rewrite", "https://example.com/access_controller/v1/area_accessible - reject", cfg))
+
     def test_aggregate(self):
         cfg = {"settings": {
             "name":"Test","description":"Test","include_rules":True,

@@ -24,6 +24,31 @@ ChatGPT、OpenAI 接口及已收录登录、静态资源、语音域名使用 `C
 
 筛选依赖节点名称，未标明香港的节点需要先在首页修正备注。延迟排序不等于下载带宽排序，也不检查 ChatGPT 的地区支持。未知的 PikPak 第三方下载地址仍由其他规则处理。自动切换可能改变出口 IP，并影响已有连接。应急配置保留首页节点作为出口。
 
+## PikPak 严格全代理配置
+
+固定导入地址：
+
+```text
+https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/profiles/FengGe-PikPak-Strict.conf
+```
+
+日用配置与严格配置用途不同。日用配置将共享列表中的 PikPak 域名置于国内业务和中国 IP 兜底之前，并把官网公开客户端使用的 `43.160.172.169/32` STUN 地址精确送往 `PikPak自动`。域名列表包括官网代码认可的 13 个根域、原有 `mypikpak` 关键词和 6 个 sandai 下载子域。日用配置保留其它服务的 DNS 与直连设置，不能据此承诺所有未知域名或裸 IP 都属于 PikPak 并被识别。
+
+严格配置将未被明确拒绝的请求统一交给 `PikPak严格`，没有国内域名、中国 IP 或 `DIRECT` 兜底。启用期间，其它应用的公网流量也会使用这个出口。它不按 iOS 进程识别 PikPak，使用后切回 `FengGe.conf` 即恢复日常分流。
+
+1. 在配置页从 URL 下载严格配置，选择使用；全局路由选「配置」。
+2. 首页先选一个可用的真实代理节点，供 `#proxy` DNS 使用。
+3. 打开「PikPak严格」，将默认的 `REJECT` 改为实测可用的真实节点。可选与首页相同的节点，便于核对出口。未选择时保留拒绝状态；列表没有真实节点时先修复已有节点导入。
+4. 重新打开 PikPak，检查连接记录中的 API、下载连接和 STUN 地址。确认选中了严格配置、流量经过所选代理，并对照 PikPak 返回的出口地址验收；仓库静态检查不能代替 iPhone 实测。
+
+严格模式使用 `select,REJECT` 和 `policy-select-name=REJECT`，以拒绝作为明确默认项；没有引用可能为空的自动测速子组，也没有 `PROXY`、`DIRECT` 或 Tailscale 业务回退项。名称过滤保留真实节点与拒绝项，不能核验节点底层协议或实际出口；应只选正常的代理节点。日常自动组继续 1800 秒测速、150 毫秒容差；未找到官方对空自动组行为的完整保证，因此不要把日用自动组视为断网保护。
+
+DNS 采用 `https://dns.google/dns-query#proxy`，备用同样为代理 DoH，不使用 `system` 备用。官方语法中的 `#proxy` 指首页默认节点，不能把它理解为按应用选择的出口。官方另说明节点域名的引导解析可能使用系统 DNS；这与 PikPak 业务域名查询不同。本配置不承诺零 DNS 外发。严格配置仅保留本机回环 TUN 例外，节点不支持 UDP 时拒绝，IPv6 设置保持关闭；VPN 断开、全局路由改为直连或系统未交给隧道的流量不受本文件保护。
+
+主配置与严格配置由同一个生成器校验后发布。刷新远程配置会保留这些设置；导入地址含 `update-url`，手机的实际刷新时机由 Shadowrocket 控制。独立广告模块仅移除 PikPak 地区检测接口的拒绝重写，不通过拦截地区检测来伪装出口，其他广告开关未调整。
+
+核查依据：[PikPak 官网公开脚本](https://mypikpak.com/pikcloud/BHfOQMgR.js)、[Shadowrocket 官方 DNS over proxy 说明](https://t.me/s/ShadowrocketNews/864)、[节点域名引导解析说明](https://t.me/s/ShadowrocketNews/937)、[App Store 开发者说明](https://apps.apple.com/us/app/shadowrocket/id932747118)。这里的保证限于文件中的候选与路由检查，未运行 Shadowrocket 原生编译器或进行 iPhone 联网验收。
+
 ## 2026-11-21 稳定性调整与回退
 
 本轮仅将 ChatGPT自动、PikPak自动的 `interval=600,tolerance=0` 改为 `interval=1800,tolerance=150`；超时、候选筛选、业务分流、DNS、广告规则及 Tailscale 路由保持原样。计划测速轮次由每小时 6 次降至 2 次，实际请求量取决于客户端调度、缓存与重测。当前仍未完成 iPhone 实机验证。

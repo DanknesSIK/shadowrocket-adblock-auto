@@ -3087,7 +3087,6 @@ https?:\/\/helper\.2bulu\.com\/(greenPea\/queryTasks|proSpecial\/allData|saveSpl
 ^https?:\/\/slapi\.oray\.net\/client\/ad - reject
 ^https?:\/\/slapi\.oray\.net\/adver - reject
 ^https?:\/\/adpai\.thepaper\.cn\/.+&ad= - reject
-https://access.mypikpak.com/access_controller/v1/area_accessible - reject
 ^https?:\/\/api\.(pinduoduo|yangkeduo)\.com\/api\/cappuccino\/splash - reject
 ^https?:\/\/hcz-member\.pingan\.com\.cn\/micro-api\/homepage\/do\/app\/popbox\/getTopPopBox - reject
 ^https?:\/\/lban\.spdb\.com\.cn\/mspmk-web-component\/getAdvList\.ah$ - reject

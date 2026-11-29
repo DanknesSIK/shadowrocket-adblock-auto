@@ -108,7 +108,51 @@ def check_profile(raw):
         require(regexes["ChatGPT自动"].search(sample), "ChatGPT eligible node excluded: " + sample)
     require(regexes["PikPak自动"].search("HK01"), "PikPak must include Hong Kong")
     require(not regexes["PikPak自动"].search("剩余流量 30GB"), "PikPak quota entry included")
+    require(general["udp-policy-not-supported-behaviour"] == "REJECT", "PikPak UDP must not fall back to DIRECT")
+    require(not groups["PikPak自动"], "PikPak automatic group must only use imported proxy nodes")
+    for sample in ("DIRECT", "direct", "REJECT", "PASS", "COMPATIBLE", "PROXY", "TAILSCALE"):
+        require(not regexes["PikPak自动"].search(sample), "PikPak reserved policy admitted: " + sample)
     return sections, groups, rules
+
+
+def check_pikpak_strict(raw):
+    """Check configured routes and defaults, not the closed-source iOS runtime."""
+    require(not raw.startswith(b"\xef\xbb\xbf") and b"\r" not in raw and b"\0" not in raw,
+            "Strict profile text encoding")
+    sections = parse_config(raw.decode("utf-8"))
+    general = dict(line.split(" = ", 1) for line in sections["General"])
+    require(general["udp-policy-not-supported-behaviour"] == "REJECT", "Strict UDP direct fallback")
+    require(general["dns-direct-system"] == general["dns-direct-fallback-proxy"] == "false", "Strict DNS fallback")
+    for key in ("dns-server", "fallback-dns-server"):
+        require(general[key].startswith("https://") and general[key].endswith("#proxy"), "Strict DNS must use proxy")
+    require(general["ipv6"] == general["prefer-ipv6"] == "false", "Strict IPv6 changed")
+    require(general["skip-proxy"] == "localhost", "Strict public skip-proxy entry")
+    require(general["tun-excluded-routes"] == "127.0.0.0/8,::1/128", "Strict TUN bypass changed")
+    require(not {"bypass-system", "bypass-tun", "include", "compatibility-mode"} & general.keys(), "Strict bypass option")
+    require(sections["Host"] == [] and sections["MITM"] == ["enable = false"], "Strict host or MITM override")
+    require(len(sections["Proxy Group"]) == 1, "Strict group graph changed")
+    name, value = sections["Proxy Group"][0].split(" = ", 1)
+    parts = value.split(",")
+    members = [part for part in parts[1:] if "=" not in part]
+    opts = dict(part.split("=", 1) for part in parts[1:] if "=" in part)
+    require(name == "PikPak严格" and parts[0] == "select" and members == ["REJECT"], "Strict group has a fallback escape")
+    require(opts["policy-select-name"] == "REJECT", "Strict profile must start blocked")
+    expression = re.compile(opts["policy-regex-filter"])
+    for sample in ("REJECT", "HK01", "中转线路2-新加坡OVH01", "中转线路2-日本01", "中转线路2-香港自有机房01"):
+        require(expression.search(sample), "Strict eligible node or REJECT excluded")
+    for sample in ("DIRECT", "direct", "PROXY", "TAILSCALE", "PASS", "COMPATIBLE", "剩余流量 30GB"):
+        require(not expression.search(sample), "Strict unsafe candidate admitted")
+    rules = [line.split(",") for line in sections["Rule"]]
+    require(rules[-1] == ["FINAL", "PikPak严格"] and sum(r[0] == "FINAL" for r in rules) == 1, "Strict final rule")
+    require(all(r[0] in {"DOMAIN", "DOMAIN-SUFFIX", "DOMAIN-KEYWORD"} and r[2] == "REJECT"
+                for r in rules[:-1]), "Strict pre-final rule must only reject")
+    samples = [dict(host="api-drive.mypikpak.com"), dict(host="unknown-download.example", country="CN"),
+               dict(host="unknown-download.example", country=None), dict(ip="43.160.172.169", country="CN"),
+               dict(ip="223.5.5.5", country="CN"), dict(ip="2606:4700::1111"),
+               dict(host="dns.google"), dict(host="www.baidu.com", country="CN")]
+    for sample in samples:
+        require(route(rules, **sample) == "PikPak严格", "Strict route escaped proxy selector")
+    return len(samples)
 
 
 def fetch(url):

@@ -6,13 +6,14 @@ GitHub publishes the checked configuration and report in one git commit.
 """
 import argparse
 import hashlib
+import ipaddress
 import json
 import os
 import re
 import subprocess
 from pathlib import Path
 
-from validate_profile import ROOT, SOURCE_PREFIX, parse_config, require, route, validate
+from validate_profile import ROOT, SOURCE_PREFIX, check_pikpak_strict, parse_config, require, route, validate
 
 REF_PATTERN = re.compile(re.escape(SOURCE_PREFIX) + r"(?:master|[0-9a-f]{40})/")
 MAX_ENTRIES = 65000
@@ -60,18 +61,24 @@ def render_shared_rules(text, root):
     consumer = json.loads((shared / "sources.json").read_text(encoding="utf-8"))["consumer"]
     pikpak = read_shared_domains(shared / "mirror/pikpak.list")
     require(set(consumer["pikpakRequired"]).issubset(pikpak), "Missing required PikPak rule")
+    pikpak_ips = consumer["pikpakIpCidrs"]
+    require(isinstance(pikpak_ips, list) and len(set(pikpak_ips)) == len(pikpak_ips), "Invalid PikPak IP list")
+    for cidr in pikpak_ips:
+        network = ipaddress.ip_network(cidr)
+        require(network.version == 4 and network.prefixlen == 32, "PikPak IP rules must be exact IPv4 addresses")
     ths = read_shared_domains(root / "clash-meta/shared/ths-direct.list")
     chatgpt = read_shared_domains(root / "clash-meta/shared/chatgpt.list")
     ad_rule = consumer["adRule"]
     require(re.fullmatch(r"DOMAIN,[a-z0-9.-]+,REJECT", ad_rule), "Invalid exact ad reject rule")
     for marker, value in {
         "# @shared-pikpak": "\n".join(row + ",PikPak自动" for row in pikpak),
+        "# @shared-pikpak-ip": "\n".join("IP-CIDR," + cidr + ",PikPak自动,no-resolve" for cidr in pikpak_ips),
         "# @shared-ad-reject": ad_rule,
         "# @shared-ths": "\n".join(row + ",DIRECT" for row in ths),
         "# @shared-chatgpt": "\n".join(row + ",ChatGPT自动" for row in chatgpt),
     }.items():
         require(text.splitlines().count(marker) == 1, "Missing or repeated template marker: " + marker)
-        text = text.replace(marker, value)
+        text = "\n".join(value if line == marker else line for line in text.split("\n"))
     return text
 
 
@@ -168,6 +175,42 @@ def same_sources(a, b):
         source_key(s): s["sha256"] for s in b["sources"]}
 
 
+def pikpak_strict_profile(raw):
+    """A separate, explicit all-proxy profile; never infer an iOS process rule."""
+    sections = parse_config(raw.decode("utf-8"))
+    automatic = next(line.split(" = ", 1)[1] for line in sections["Proxy Group"]
+                     if line.startswith("PikPak自动 = "))
+    opts = dict(part.split("=", 1) for part in automatic.split(",")[1:] if "=" in part)
+    node_filter = opts["policy-regex-filter"].removeprefix("(?i)").removeprefix("^").removesuffix("$")
+    # Keep REJECT visible even if the client applies the filter to explicit members.
+    strict_filter = "(?i)^(?:REJECT|" + node_filter + ")$"
+    rejects = [line for line in sections["Rule"]
+               if line.split(",")[0] in {"DOMAIN", "DOMAIN-SUFFIX", "DOMAIN-KEYWORD"}
+               and line.split(",")[2] == "REJECT"]
+    lines = [
+        "# 凤歌 PikPak 严格全代理配置 | 独立使用，不替代日用分流",
+        "# 全局路由选配置；先在首页选择真实代理节点，再在PikPak严格组选择真实节点。",
+        "# PikPak严格默认REJECT；未选节点时拒绝业务流量，不依赖空自动组回退。",
+        "# 启用期间，其它公网流量也走此组；DNS经首页默认代理节点发送。",
+        "# 节点域名的引导解析仍可能使用系统DNS；配置不是系统级断网保护。",
+        "# 无私有订阅、节点凭据、脚本或HTTPS解密。实际捕获范围须实机验证。",
+        "", "[General]",
+        "update-url = https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/profiles/FengGe-PikPak-Strict.conf",
+        "dns-server = https://dns.google/dns-query#proxy",
+        "fallback-dns-server = https://cloudflare-dns.com/dns-query#proxy",
+        "dns-direct-system = false", "dns-direct-fallback-proxy = false",
+        "private-ip-answer = true", "ipv6 = false", "prefer-ipv6 = false",
+        "icmp-auto-reply = true", "skip-proxy = localhost",
+        "tun-excluded-routes = 127.0.0.0/8,::1/128",
+        "udp-policy-not-supported-behaviour = REJECT", "block-quic = all-proxy",
+        "always-reject-url-rewrite = false", "", "[Proxy Group]",
+        "PikPak严格 = select,REJECT,policy-select-name=REJECT,policy-regex-filter=" + strict_filter,
+        "", "[Rule]", *rejects, "FINAL,PikPak严格",
+        "", "[Host]", "", "[MITM]", "enable = false", "",
+    ]
+    return "\n".join(lines).encode("utf-8")
+
+
 def atomic_write(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_suffix(path.suffix + ".tmp")
@@ -179,6 +222,7 @@ def update(root=ROOT, sha=None):
     profile = root / "profiles/FengGe.conf"
     report_path = root / "profiles/validation-report.json"
     emergency_path = root / "profiles/FengGe-Emergency.conf"
+    strict_path = root / "profiles/FengGe-PikPak-Strict.conf"
     old_raw = profile.read_bytes() if profile.exists() else None
     old_report = json.loads(report_path.read_text()) if report_path.exists() else None
     require(bool(old_raw) == bool(old_report), "Missing published profile or validation report")
@@ -192,23 +236,31 @@ def update(root=ROOT, sha=None):
     check_budget(report, old_report)
     emergency = emergency_profile(candidate)
     emergency_checks = check_emergency(emergency)
+    strict = pikpak_strict_profile(candidate)
+    strict_checks = check_pikpak_strict(strict)
     # Upstream commits unrelated to these rule files do not force phone updates.
     if old_raw and same_sources(report, old_report):
         normalized_old = REF_PATTERN.sub(SOURCE_PREFIX + "master/", old_raw.decode("utf-8"))
         normalized_new = REF_PATTERN.sub(SOURCE_PREFIX + "master/", candidate.decode("utf-8"))
         old_pinned = not (SOURCE_PREFIX + "master/").encode() in old_raw
-        if normalized_old == normalized_new and old_pinned and emergency_path.exists() and emergency_path.read_bytes() == emergency:
+        if (normalized_old == normalized_new and old_pinned
+                and emergency_path.exists() and emergency_path.read_bytes() == emergency
+                and strict_path.exists() and strict_path.read_bytes() == strict):
             print("PASS: sources and configuration unchanged; no publish needed")
             return False
     report["release_guard"] = {"max_rule_entries": MAX_ENTRIES, "max_remote_bytes": MAX_BYTES,
                                "max_large_source_growth": .35, "max_large_source_drop": .25}
     report["emergency_profile"] = {"path": "profiles/FengGe-Emergency.conf", "bytes": len(emergency),
                                    "sha256": digest(emergency), "sample_checks_passed": emergency_checks}
+    report["pikpak_strict_profile"] = {"path": "profiles/FengGe-PikPak-Strict.conf", "bytes": len(strict),
+                                      "sha256": digest(strict), "sample_checks_passed": strict_checks,
+                                      "default_policy": "REJECT", "device_tested": False}
     # No output is changed until every fetch, rule check and budget check passes.
     atomic_write(profile, candidate)
     atomic_write(emergency_path, emergency)
+    atomic_write(strict_path, strict)
     atomic_write(report_path, (json.dumps(report, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
-    print(f"PASS: prepared {report['remote_files']} sources, {report['sample_checks_passed']} main + {emergency_checks} emergency samples; upstream {revision}")
+    print(f"PASS: prepared {report['remote_files']} sources, {report['sample_checks_passed']} main + {emergency_checks} emergency + {strict_checks} strict samples; upstream {revision}")
     return True
 
 

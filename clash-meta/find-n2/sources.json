@@ -50,7 +50,19 @@
     "excludedNodeNames": [],
     "pikpakRequired": [
       "DOMAIN-KEYWORD,mypikpak",
-      "DOMAIN-SUFFIX,pikpak.me"
+      "DOMAIN-SUFFIX,mypikpak.com",
+      "DOMAIN-SUFFIX,mypikpak.net",
+      "DOMAIN-SUFFIX,pikpak.me",
+      "DOMAIN-SUFFIX,pickpackapp.com",
+      "DOMAIN-SUFFIX,pikpakdrive.com",
+      "DOMAIN-SUFFIX,pikpak.cc",
+      "DOMAIN-SUFFIX,pickpack.me",
+      "DOMAIN-SUFFIX,pikpak.io",
+      "DOMAIN-SUFFIX,pikcloud.net",
+      "DOMAIN-SUFFIX,pikpax.net",
+      "DOMAIN-SUFFIX,pikpakse.com",
+      "DOMAIN-SUFFIX,pikpak.site",
+      "DOMAIN-SUFFIX,pikpak.ai"
     ],
     "healthUrl": "https://mypikpak.com/en-US/faq",
     "healthStatus": 200,
@@ -66,7 +78,38 @@
       "testIntervalSeconds": 1800,
       "toleranceMs": 150,
       "excludeFilter": "(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|港|hong[ _-]*kong|(^|[^a-z])hkg?([^a-z]|$)|🇭🇰|剩余|流量|到期|过期|套餐|官网|网址|订阅|公告|^回家页[:：]"
-    }
+    },
+    "pikpakProcesses": [
+      "com.pikcloud.pikpak"
+    ],
+    "pikpakIpCidrs": [
+      "43.160.172.169/32"
+    ],
+    "excludeType": "Direct|Compatible|Pass|PassRule|Rematch",
+    "pikpakDnsServers": [
+      "https://1.1.1.1/dns-query#PikPak-Auto",
+      "https://8.8.8.8/dns-query#PikPak-Auto"
+    ],
+    "pikpakDnsDomains": [
+      "mypikpak.com",
+      "mypikpak.net",
+      "pikpak.me",
+      "pickpackapp.com",
+      "pikpakdrive.com",
+      "pikpak.cc",
+      "pickpack.me",
+      "pikpak.io",
+      "pikcloud.net",
+      "pikpax.net",
+      "pikpakse.com",
+      "pikpak.site",
+      "pikpak.ai",
+      "dlandroid.rcv.sandai.net",
+      "hub5idx.v6.shub.sandai.net",
+      "hub5pn.wap.sandai.net",
+      "hub5pnc.sandai.net",
+      "hub5pr.v6.phub.sandai.net",
+      "hubciddata.sandai.net"
+    ]
   }
 }
-
