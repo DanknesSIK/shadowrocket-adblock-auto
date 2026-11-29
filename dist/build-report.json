@@ -1,19 +1,12 @@
 {
-  "sources_enabled": 5,
-  "total_rules": 3544,
-  "mitm_hosts": 62,
-  "bytes": 186428,
-  "sha256": "142fe5e705d3a7d5e9e6dea91babb8e1b843690adc358eb8946b57f1a7d2b263",
-  "remote_js_enabled": true,
-  "enabled_script_count": 19,
-  "script_urls": [
-    "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/bilibiliJson.js",
-    "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/amap.js",
-    "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/weibo.js",
-    "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/goofish.js",
-    "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/xiaohongshu.js",
-    "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/zhihu.js"
-  ],
+  "sources_enabled": 2,
+  "total_rules": 3319,
+  "mitm_hosts": 50,
+  "bytes": 165304,
+  "sha256": "41577ad4e597b832c53a5b884c040535e626e1d06d2eed6d6264e8faf8c8768f",
+  "remote_js_enabled": false,
+  "enabled_script_count": 0,
+  "script_urls": [],
   "warning": "Third-party scripts access decrypted App responses; their content can change upstream. Rules are not device-tested.",
   "sources": [
     {
@@ -24,22 +17,10 @@
       "counts": {
         "Rule": 2718,
         "duplicate": 160,
-        "filtered": 355,
-        "disabled": 801,
+        "filtered": 135,
+        "disabled": 1021,
         "URL Rewrite": 497,
         "Body Rewrite": 71
-      }
-    },
-    {
-      "id": "blackmatrix7-advertising",
-      "url": "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rewrite/Shadowrocket/AdvertisingScript/AdvertisingScript.sgmodule",
-      "sha256": "34ff65de2e1e4ff2dda90c1ebb94e3e8f716ffe17cec917ff6a70fca6b39c55d",
-      "unknown_lines": 0,
-      "counts": {
-        "duplicate": 5,
-        "Rule": 4,
-        "URL Rewrite": 11,
-        "filtered": 26
       }
     },
     {
@@ -49,33 +30,9 @@
       "unknown_lines": 0,
       "counts": {
         "Rule": 10,
-        "URL Rewrite": 22,
-        "duplicate": 1,
-        "filtered": 10
-      }
-    },
-    {
-      "id": "semomanli-xiaohongshu",
-      "url": "https://raw.githubusercontent.com/semomanli/Shadowrocket/main/Release/Modules/%E5%B0%8F%E7%BA%A2%E4%B9%A6.sgmodule",
-      "sha256": "e7f98e211bb41f65994086b592847c032d4d4d1dac2077081a08cd369b2f4d87",
-      "unknown_lines": 0,
-      "counts": {
-        "Rule": 5,
-        "URL Rewrite": 7,
-        "filtered": 12
-      }
-    },
-    {
-      "id": "letswish-curated",
-      "url": "https://raw.githubusercontent.com/letswish/Shadowrocket-Module/main/All-in-One-AdBlock.sgmodule",
-      "sha256": "1cae94fa75aaab4dc2d600dc149077f39435c767b869436ae995f95b686d74fc",
-      "unknown_lines": 0,
-      "counts": {
-        "Rule": 70,
-        "duplicate": 74,
-        "URL Rewrite": 110,
-        "filtered": 13,
-        "Script": 19
+        "URL Rewrite": 23,
+        "filtered": 2,
+        "disabled": 8
       }
     }
   ]
