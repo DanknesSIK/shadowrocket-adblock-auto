@@ -197,3 +197,44 @@ test('refuses to overwrite an existing output profile', async t => {
   assert.equal(await readFile(output, 'utf8'), existing);
   assert.equal(await readFile(input, 'utf8'), source);
 });
+
+test('supports bare-dash group entries without inserting groups into nested node lists', async t => {
+  const detached = `  -
+    name: Original-selector
+    type: select
+    proxies:
+      - Japan-private
+      - 香港-private
+`;
+  const source = profile(detached).replace(unmanagedGroup, '');
+  const { input, output } = await workspace(t, source);
+  succeeds(run(input, output));
+  const result = await readFile(output, 'utf8');
+  assertManagedGroups(result, false);
+  assert.ok(result.includes(detached), 'preserve the original group and its nested node list');
+  for (const name of ['PikPak-Auto', 'ChatGPT-NonHK', 'PikPak-自动测速', 'ChatGPT-自动测速']) {
+    assert.ok(result.split('\n').includes(`  - name: ${name}`), `${name} must be a top-level group entry`);
+  }
+  assert.equal(await readFile(input, 'utf8'), source);
+});
+
+test('excludes the three screenshot nodes without excluding neighboring line-2 nodes', async t => {
+  const { input, output } = await workspace(t, profile());
+  succeeds(run(input, output));
+  const result = await readFile(output, 'utf8');
+  const removed = ['中转线路2-新加坡OVH01', '中转线路2-日本01', '中转线路2-香港自有机房01'];
+  for (const name of ['PikPak-Auto', 'PikPak-自动测速', 'ChatGPT-NonHK', 'ChatGPT-自动测速']) {
+    const value = field(group(result, name), 'exclude-filter').replace(/^'|'$/g, '');
+    const filter = new RegExp(value.replace(/^\(\?i\)/, ''), 'i');
+    for (const node of removed) assert.ok(filter.test(node), `${name} must exclude ${node}`);
+    for (const node of ['剩余流量：6TB', '过期时间：2027-01-01', '网址：https://example.com', '回家页:https://example.com']) {
+      assert.ok(filter.test(node), `${name} must not offer subscription metadata as a node`);
+    }
+    for (const node of ['中转线路2-新加坡OVH02', '中转线路2-日本02', '中转线路2-日本010']) {
+      assert.ok(!filter.test(node), `${name} must retain ${node}`);
+    }
+    if (name.startsWith('PikPak')) {
+      assert.ok(!filter.test('中转线路2-香港自有机房02'), 'retain the fourth visible node for PikPak');
+    }
+  }
+});

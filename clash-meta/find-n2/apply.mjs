@@ -13,6 +13,15 @@ const clean = source.replace(/^\uFEFF/, '');
 const endline = clean.includes('\r\n') ? '\r\n' : '\n';
 const base = 'https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/' + branch + '/clash-meta/';
 
+function servicePolicy(policy) {
+  const names = settings.excludedNodeNames ?? [];
+  const exactNames = names.map(name => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return {
+    ...policy,
+    excludeFilter: policy.excludeFilter + (exactNames.length ? '|^(?:' + exactNames.join('|') + ')$' : '')
+  };
+}
+
 function topLevelBlock(input, name) {
   const expression = new RegExp('^' + name + ':[ \\t]*(?:#.*)?\\r?\\n[\\s\\S]*?(?=^[A-Za-z][A-Za-z0-9_-]*[ \\t]*:|^\\.\\.\\.|(?![\\s\\S]))', 'm');
   const block = expression.exec(input);
@@ -30,7 +39,7 @@ function autoGroup(name, policy, lazy) {
     '  type: url-test',
     '  hidden: true',
     '  include-all: true',
-    "  exclude-filter: '" + policy.excludeFilter + "'",
+    "  exclude-filter: '" + policy.excludeFilter.replaceAll("'", "''") + "'",
     '  url: ' + policy.healthUrl,
     '  expected-status: ' + policy.healthStatus,
     '  interval: ' + policy.testIntervalSeconds,
@@ -46,7 +55,7 @@ function selectorGroup(name, auto, excludeFilter) {
     '  type: select',
     '  proxies: [' + auto + ']',
     '  include-all: true',
-    "  exclude-filter: '" + excludeFilter + "'",
+    "  exclude-filter: '" + excludeFilter.replaceAll("'", "''") + "'",
     '  empty-fallback: REJECT'
   ];
 }
@@ -65,10 +74,13 @@ function aliasGroup(name, target) {
 function updateGroups(input, replacements, aliases) {
   const match = topLevelBlock(input, 'proxy-groups');
   const block = match[0];
-  const first = /^([ \t]*)-[ \t]+/m.exec(block);
+  // YAML also allows a bare sequence dash followed by the mapping on the next
+  // line. Skipping it would mistake a group's nested proxies list for the group
+  // sequence and insert new groups at the wrong indentation.
+  const first = /^([ \t]*)-(?:[ \t]+|(?=\r?$))/m.exec(block);
   if (!first) throw new Error('Missing proxy-groups sequence');
   const indent = first[1];
-  const starts = [...block.matchAll(new RegExp('^' + indent + '-[ \\t]+', 'gm'))];
+  const starts = [...block.matchAll(new RegExp('^' + indent + '-(?:[ \\t]+|(?=\\r?$))', 'gm'))];
   const managedNames = new Set([...replacements.keys(), ...aliases.keys()]);
   const retained = [];
   const existingAliases = new Set();
@@ -93,11 +105,12 @@ function updateGroups(input, replacements, aliases) {
 }
 
 const pikpak = settings.pikpakGroup;
-const { chatgpt } = settings;
+const pikpakPolicy = servicePolicy(settings);
+const chatgpt = servicePolicy(settings.chatgpt);
 let result = updateGroups(clean, new Map([
-  [pikpak, selectorGroup(pikpak, settings.pikpakAutoGroup, settings.excludeFilter)],
+  [pikpak, selectorGroup(pikpak, settings.pikpakAutoGroup, pikpakPolicy.excludeFilter)],
   [chatgpt.group, selectorGroup(chatgpt.group, chatgpt.autoGroup, chatgpt.excludeFilter)],
-  [settings.pikpakAutoGroup, autoGroup(settings.pikpakAutoGroup, settings, false)],
+  [settings.pikpakAutoGroup, autoGroup(settings.pikpakAutoGroup, pikpakPolicy, false)],
   [chatgpt.autoGroup, autoGroup(chatgpt.autoGroup, chatgpt, true)]
 ]), new Map([
   [settings.pikpakSelector, pikpak],
