@@ -13,11 +13,11 @@ v1.1 增加每日检查后发布：北京时间 08:47 检查上游，验证通�
 - [静态验证与远程来源报告](profiles/validation-report.json)
 - [主配置每日更新状态](../../actions/workflows/profile.yml)
 - [应急配置直链](https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/profiles/FengGe-Emergency.conf)（需提前下载；无远程规则、仅保留精确拒绝项、无自动测速；不访问远程 Tailscale）
-- [PikPak 严格全代理配置](https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/profiles/FengGe-PikPak-Strict.conf)（独立配置；默认拒绝，需在「PikPak严格」中选择真实节点；启用期间其它公网流量也走该节点）
 
 主配置的 AdvertisingLite 已注释暂停，可配合下方独立 `AllApps-Auto.sgmodule` 使用。启用前停用其他旧分流和广告模块。报告不代表 iPhone 实机测试。
 
-日用配置优先代理已核实的 PikPak 域名与官网 STUN 检测 IP，保留其它业务的原分流。要覆盖未知下载域名、裸 IP 或第三方连接，请切换上面的严格配置，按[启用说明](profiles/README.md#pikpak-严格全代理配置)操作。严格配置使用经代理发送的 DoH，并拒绝节点不支持的 UDP；节点自身的引导解析和 iOS 隧道断开期间不属于配置级保证。
+
+PikPak 已恢复普通分流，原严格配置 URL 将提供正常配置的兼容副本。ChatGPT 排除香港和独立去广告模块继续按现有设置运行。
 
 ## 独立去广告模块（原有功能）
 

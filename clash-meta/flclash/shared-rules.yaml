@@ -1,70 +1,19 @@
 # Merge these entries into an existing profile.
-mode: rule
-find-process-mode: strict
-dns:
-  enable: true
-  prefer-h3: false
-  proxy-server-nameserver: [system]
-  nameserver-policy:
-    '+.mypikpak.com': ["https://1.1.1.1/dns-query#PikPak-Auto", "https://8.8.8.8/dns-query#PikPak-Auto"]
-    '+.mypikpak.net': ["https://1.1.1.1/dns-query#PikPak-Auto", "https://8.8.8.8/dns-query#PikPak-Auto"]
-    '+.pikpak.me': ["https://1.1.1.1/dns-query#PikPak-Auto", "https://8.8.8.8/dns-query#PikPak-Auto"]
-    '+.pickpackapp.com': ["https://1.1.1.1/dns-query#PikPak-Auto", "https://8.8.8.8/dns-query#PikPak-Auto"]
-    '+.pikpakdrive.com': ["https://1.1.1.1/dns-query#PikPak-Auto", "https://8.8.8.8/dns-query#PikPak-Auto"]
-    '+.pikpak.cc': ["https://1.1.1.1/dns-query#PikPak-Auto", "https://8.8.8.8/dns-query#PikPak-Auto"]
-    '+.pickpack.me': ["https://1.1.1.1/dns-query#PikPak-Auto", "https://8.8.8.8/dns-query#PikPak-Auto"]
-    '+.pikpak.io': ["https://1.1.1.1/dns-query#PikPak-Auto", "https://8.8.8.8/dns-query#PikPak-Auto"]
-    '+.pikcloud.net': ["https://1.1.1.1/dns-query#PikPak-Auto", "https://8.8.8.8/dns-query#PikPak-Auto"]
-    '+.pikpax.net': ["https://1.1.1.1/dns-query#PikPak-Auto", "https://8.8.8.8/dns-query#PikPak-Auto"]
-    '+.pikpakse.com': ["https://1.1.1.1/dns-query#PikPak-Auto", "https://8.8.8.8/dns-query#PikPak-Auto"]
-    '+.pikpak.site': ["https://1.1.1.1/dns-query#PikPak-Auto", "https://8.8.8.8/dns-query#PikPak-Auto"]
-    '+.pikpak.ai': ["https://1.1.1.1/dns-query#PikPak-Auto", "https://8.8.8.8/dns-query#PikPak-Auto"]
-    '+.dlandroid.rcv.sandai.net': ["https://1.1.1.1/dns-query#PikPak-Auto", "https://8.8.8.8/dns-query#PikPak-Auto"]
-    '+.hub5idx.v6.shub.sandai.net': ["https://1.1.1.1/dns-query#PikPak-Auto", "https://8.8.8.8/dns-query#PikPak-Auto"]
-    '+.hub5pn.wap.sandai.net': ["https://1.1.1.1/dns-query#PikPak-Auto", "https://8.8.8.8/dns-query#PikPak-Auto"]
-    '+.hub5pnc.sandai.net': ["https://1.1.1.1/dns-query#PikPak-Auto", "https://8.8.8.8/dns-query#PikPak-Auto"]
-    '+.hub5pr.v6.phub.sandai.net': ["https://1.1.1.1/dns-query#PikPak-Auto", "https://8.8.8.8/dns-query#PikPak-Auto"]
-    '+.hubciddata.sandai.net': ["https://1.1.1.1/dns-query#PikPak-Auto", "https://8.8.8.8/dns-query#PikPak-Auto"]
-    'rule-set:shared-pikpak': ["https://1.1.1.1/dns-query#PikPak-Auto", "https://8.8.8.8/dns-query#PikPak-Auto"]
-
 proxy-groups:
-  - name: PikPak-Auto
-    type: select
-    proxies: [PikPak-自动测速]
-    include-all-proxies: true
-    use: [subscription]
-    exclude-filter: '(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|剩余流量|套餐到期|过期时间|距离下次重置|重置时间|^网址[:：]|^回家页[:：]'
-    exclude-type: Direct|Compatible|Pass|PassRule|Rematch
-    empty-fallback: REJECT
-
   - name: ChatGPT-NonHK
     type: select
-    proxies: [ChatGPT-自动测速]
+    proxies: [ChatGPT-�Զ�����]
     include-all-proxies: true
     use: [subscription]
-    exclude-filter: '(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|港|hong[ _-]*kong|(^|[^a-z])hkg?([^a-z]|$)|🇭🇰|剩余|流量|到期|过期|套餐|官网|网址|订阅|公告|^回家页[:：]'
+    exclude-filter: '(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|��|hong[ _-]*kong|(^|[^a-z])hkg?([^a-z]|$)|????|ʣ��|����|����|����|�ײ�|����|��ַ|����|����|^�ؼ�ҳ[:��]'
     empty-fallback: REJECT
 
-  - name: PikPak-自动测速
+  - name: ChatGPT-�Զ�����
     type: url-test
     hidden: true
     include-all-proxies: true
     use: [subscription]
-    exclude-filter: '(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|剩余流量|套餐到期|过期时间|距离下次重置|重置时间|^网址[:：]|^回家页[:：]'
-    exclude-type: Direct|Compatible|Pass|PassRule|Rematch
-    url: https://mypikpak.com/en-US/faq
-    expected-status: 200
-    interval: 1800
-    tolerance: 150
-    lazy: false
-    empty-fallback: REJECT
-
-  - name: ChatGPT-自动测速
-    type: url-test
-    hidden: true
-    include-all-proxies: true
-    use: [subscription]
-    exclude-filter: '(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|港|hong[ _-]*kong|(^|[^a-z])hkg?([^a-z]|$)|🇭🇰|剩余|流量|到期|过期|套餐|官网|网址|订阅|公告|^回家页[:：]'
+    exclude-filter: '(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|��|hong[ _-]*kong|(^|[^a-z])hkg?([^a-z]|$)|????|ʣ��|����|����|����|�ײ�|����|��ַ|����|����|^�ؼ�ҳ[:��]'
     url: https://www.gstatic.com/generate_204
     expected-status: 204
     interval: 1800
@@ -73,14 +22,6 @@ proxy-groups:
     empty-fallback: REJECT
 
 rule-providers:
-  shared-pikpak:
-    type: http
-    behavior: classical
-    format: text
-    path: ./ruleset/noir-pikpak.list
-    url: https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/clash-meta/find-n2/mirror/pikpak.list
-    interval: 86400
-
   shared-ths:
     type: http
     behavior: classical
@@ -99,39 +40,9 @@ rule-providers:
 
 rules:
   - DOMAIN,adx.ads.heytapmobi.com,REJECT
-  - PROCESS-NAME,com.pikcloud.pikpak,PikPak-Auto
-  - PROCESS-NAME,com.pikcloud.pikpak,REJECT
-  - DOMAIN-KEYWORD,mypikpak,PikPak-Auto
-  - DOMAIN-KEYWORD,mypikpak,REJECT
-  - DOMAIN-SUFFIX,mypikpak.com,PikPak-Auto
-  - DOMAIN-SUFFIX,mypikpak.com,REJECT
-  - DOMAIN-SUFFIX,mypikpak.net,PikPak-Auto
-  - DOMAIN-SUFFIX,mypikpak.net,REJECT
-  - DOMAIN-SUFFIX,pikpak.me,PikPak-Auto
-  - DOMAIN-SUFFIX,pikpak.me,REJECT
-  - DOMAIN-SUFFIX,pickpackapp.com,PikPak-Auto
   - DOMAIN-SUFFIX,pickpackapp.com,REJECT
-  - DOMAIN-SUFFIX,pikpakdrive.com,PikPak-Auto
-  - DOMAIN-SUFFIX,pikpakdrive.com,REJECT
-  - DOMAIN-SUFFIX,pikpak.cc,PikPak-Auto
-  - DOMAIN-SUFFIX,pikpak.cc,REJECT
-  - DOMAIN-SUFFIX,pickpack.me,PikPak-Auto
   - DOMAIN-SUFFIX,pickpack.me,REJECT
-  - DOMAIN-SUFFIX,pikpak.io,PikPak-Auto
-  - DOMAIN-SUFFIX,pikpak.io,REJECT
-  - DOMAIN-SUFFIX,pikcloud.net,PikPak-Auto
   - DOMAIN-SUFFIX,pikcloud.net,REJECT
-  - DOMAIN-SUFFIX,pikpax.net,PikPak-Auto
   - DOMAIN-SUFFIX,pikpax.net,REJECT
-  - DOMAIN-SUFFIX,pikpakse.com,PikPak-Auto
-  - DOMAIN-SUFFIX,pikpakse.com,REJECT
-  - DOMAIN-SUFFIX,pikpak.site,PikPak-Auto
-  - DOMAIN-SUFFIX,pikpak.site,REJECT
-  - DOMAIN-SUFFIX,pikpak.ai,PikPak-Auto
-  - DOMAIN-SUFFIX,pikpak.ai,REJECT
-  - IP-CIDR,43.160.172.169/32,PikPak-Auto,no-resolve
-  - IP-CIDR,43.160.172.169/32,REJECT,no-resolve
-  - RULE-SET,shared-pikpak,PikPak-Auto
-  - RULE-SET,shared-pikpak,REJECT
   - RULE-SET,shared-chatgpt,ChatGPT-NonHK
   - RULE-SET,shared-ths,DIRECT

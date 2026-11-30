@@ -83,7 +83,7 @@ function updateGroups(input, replacements, aliases) {
   if (!first) throw new Error('Missing proxy-groups sequence');
   const indent = first[1];
   const starts = [...block.matchAll(new RegExp('^' + indent + '-(?:[ \\t]+|(?=\\r?$))', 'gm'))];
-  const managedNames = new Set([...replacements.keys(), ...aliases.keys()]);
+  const managedNames = new Set([...replacements.keys(), ...aliases.keys(), ...retiredPikPakNames]);
   const retained = [];
   const existingAliases = new Set();
   for (let index = 0; index < starts.length; index++) {
@@ -106,44 +106,45 @@ function updateGroups(input, replacements, aliases) {
   return input.slice(0, match.index) + updated + input.slice(match.index + block.length);
 }
 
-const pikpak = settings.pikpakGroup;
-const pikpakPolicy = servicePolicy(settings);
+const retiredPikPakNames = new Set([
+  settings.pikpakGroup, settings.pikpakAutoGroup, settings.pikpakSelector
+]);
 const chatgpt = servicePolicy(settings.chatgpt);
 let result = updateGroups(clean, new Map([
-  [pikpak, selectorGroup(pikpak, settings.pikpakAutoGroup, pikpakPolicy.excludeFilter, pikpakPolicy.excludeType)],
   [chatgpt.group, selectorGroup(chatgpt.group, chatgpt.autoGroup, chatgpt.excludeFilter)],
-  [settings.pikpakAutoGroup, autoGroup(settings.pikpakAutoGroup, pikpakPolicy, false)],
   [chatgpt.autoGroup, autoGroup(chatgpt.autoGroup, chatgpt, true)]
-]), new Map([
-  [settings.pikpakSelector, pikpak],
-  [chatgpt.selector, chatgpt.group]
-]));
+]), new Map([[chatgpt.selector, chatgpt.group]]));
 
-// Mihomo skips a matching proxy rule when the selected node lacks UDP support.
-// An adjacent identical REJECT rule prevents falling through to China/DIRECT.
-const pikpakMatchers = [
-  ...settings.pikpakProcesses.map(name => ['PROCESS-NAME,' + name, '']),
-  ...settings.pikpakRequired.map(rule => [rule, '']),
-  ...settings.pikpakIpCidrs.map(cidr => ['IP-CIDR,' + cidr, ',no-resolve']),
-  ['RULE-SET,noir-pikpak', '']
-];
-const managedRoutes = [settings.adRule,
-  ...pikpakMatchers.flatMap(([matcher, options]) => [
-    matcher + ',' + pikpak + options,
-    matcher + ',REJECT' + options
-  ]),
-  'RULE-SET,shared-chatgpt,' + chatgpt.group
-];
+const existingRules = topLevelBlock(result, 'rules')[0];
+const finalRule = existingRules.split(/\r?\n/).map(line => line.trim().replace(/^-\s*/, ''))
+  .find(line => /^(?:MATCH|FINAL),/.test(line));
+if (!finalRule) throw new Error('Missing normal fallback route');
+const normalGroup = finalRule.split(',')[1].trim();
+if (retiredPikPakNames.has(normalGroup)) throw new Error('Choose a normal fallback route before removing PikPak');
+const groupsBlock = topLevelBlock(result, 'proxy-groups');
+const groups = groupsBlock[0].replace(/([\[\],\s])(['"]?)(PikPak-Auto|PikPak-�Զ�����|PikPak-Select)\2(?=[\],\s]|$)/g,
+  (_, prefix) => prefix + normalGroup);
+result = result.slice(0, groupsBlock.index) + groups + result.slice(groupsBlock.index + groupsBlock[0].length);
+
 const obsoleteRoutes = new Set([
-  ...managedRoutes,
-  'RULE-SET,noir-pikpak,' + settings.pikpakSelector,
-  'RULE-SET,shared-chatgpt,' + chatgpt.selector
+  ...settings.pikpakRequired.flatMap(rule => [rule + ',REJECT']),
+  ...settings.pikpakProcesses.map(name => 'PROCESS-NAME,' + name + ',REJECT'),
+  ...settings.pikpakIpCidrs.map(cidr => 'IP-CIDR,' + cidr + ',REJECT,no-resolve'),
+  'RULE-SET,noir-pikpak,REJECT', 'RULE-SET,shared-pikpak,REJECT',
+  'RULE-SET,shared-chatgpt,' + chatgpt.group,
+  'RULE-SET,shared-chatgpt,' + chatgpt.selector,
+  settings.adRule
 ]);
+const managedRoutes = [settings.adRule, 'RULE-SET,shared-chatgpt,' + chatgpt.group];
 const rulesBlock = topLevelBlock(result, 'rules');
 const ruleIndent = /^([ \t]*)-[ \t]+/m.exec(rulesBlock[0])?.[1];
 if (ruleIndent === undefined) throw new Error('Missing rules sequence');
 const updatedRules = rulesBlock[0].replace(/^([ \t]*-[ \t]+)([^\r\n]+)(\r?\n|$)/gm, (line, prefix, value) => {
-  return obsoleteRoutes.has(sequenceValue(value)) ? '' : line;
+  const rule = sequenceValue(value);
+  const parts = rule.split(',');
+  const target = parts[2];
+  return obsoleteRoutes.has(rule) || retiredPikPakNames.has(target)
+    || ['noir-pikpak', 'shared-pikpak'].includes(parts[1]) ? '' : line;
 });
 // Place the service routes before generic DIRECT/MATCH rules on every upgrade.
 const routedRules = updatedRules.replace(/^(rules:[^\r\n]*\r?\n)/,
@@ -152,6 +153,9 @@ result = result.slice(0, rulesBlock.index) + routedRules + result.slice(rulesBlo
 
 const match = topLevelBlock(result, 'rule-providers');
 let providers = match[0];
+const mappingIndent = /^([ \\t]+)[^\\s#]/m.exec(providers)?.[1] ?? '  ';
+const retiredProviders = new RegExp('^' + mappingIndent + '[\"\\\']?(?:noir-pikpak|shared-pikpak)[\"\\\']?:[^\\r\\n]*\\r?\\n[\\s\\S]*?(?=^' + mappingIndent + '[^ \\t#]|(?![\\s\\S]))', 'gm');
+providers = providers.replace(retiredProviders, '');
 for (const path of manifest.acl.paths) {
   const old = 'https://cdn.jsdelivr.net/gh/' + manifest.acl.repo + '@' + manifest.acl.ref + '/' + path;
   providers = providers.replaceAll(old, base + 'find-n2/mirror/acl4ssr/' + path);
@@ -161,7 +165,6 @@ const providerEntry = /^([ \t]+)[^\s#][^\r\n]*:/m.exec(providers);
 if (!providerEntry) throw new Error('Missing rule-providers entries');
 const indent = providerEntry[1];
 for (const [name, filename, location] of [
-  ['noir-pikpak', 'noir-pikpak.list', 'find-n2/mirror/pikpak.list'],
   ['shared-chatgpt', 'shared-chatgpt.list', 'shared/chatgpt.list']
 ]) {
   const declaration = new RegExp('^' + indent + '["\\\']?' + name + '["\\\']?[ \\t]*:', 'm');
@@ -179,30 +182,14 @@ for (const [name, filename, location] of [
 }
 result = result.slice(0, match.index) + providers + result.slice(match.index + match[0].length);
 
-function setTopLevelScalar(input, key, value) {
-  const expression = new RegExp('^' + key + ':[^\\r\\n]*(?:\\r?\\n|$)', 'm');
-  const line = key + ': ' + value + endline;
-  return expression.test(input) ? input.replace(expression, line) : line + input;
-}
-
-function securePikPakDns(input) {
+function removePikPakDns(input) {
   const found = topLevelBlock(input, 'dns');
   const lines = found[0].replaceAll('\r\n', '\n').split('\n');
   if (lines.at(-1) === '') lines.pop();
   const indent = /^([ \t]+)[^\s#]/m.exec(found[0])?.[1] ?? '  ';
   const child = new RegExp('^' + indent + '[^ \\t#]');
-  const scalar = (key, value) => {
-    const index = lines.findIndex(line => line.startsWith(indent + key + ':'));
-    const replacement = indent + key + ': ' + value;
-    if (index < 0) lines.push(replacement); else lines[index] = replacement;
-  };
-  scalar('enable', 'true');
-  scalar('prefer-h3', 'false');
-  // Node hostnames must bootstrap without recursively requiring PikPak-Auto.
-  if (!lines.some(line => line.startsWith(indent + 'proxy-server-nameserver:'))) {
-    lines.push(indent + 'proxy-server-nameserver: [system]');
-  }
   const start = lines.findIndex(line => line.startsWith(indent + 'nameserver-policy:'));
+  if (start < 0) return input;
   let end = start + 1;
   const kept = [];
   let policyIndent = indent + '  ';
@@ -224,28 +211,19 @@ function securePikPakDns(input) {
       while (next < old.length && !entry.test(old[next])) next++;
       const key = (parsed[1] ?? parsed[2]).trim();
       const plain = key.replace(/^(?:\+\.|\*\.)/, '');
-      const managed = key === 'rule-set:noir-pikpak' || settings.pikpakDnsDomains.some(domain =>
+      const managed = ['rule-set:noir-pikpak', 'rule-set:shared-pikpak'].includes(key) || settings.pikpakDnsDomains.some(domain =>
         plain === domain || plain.endsWith('.' + domain));
       if (!managed) kept.push(...old.slice(index, next));
       index = next;
     }
   }
-  const policies = [
-    indent + 'nameserver-policy:',
-    ...settings.pikpakDnsDomains.map(domain => policyIndent + "'+." + domain + "': " + JSON.stringify(settings.pikpakDnsServers)),
-    policyIndent + "'rule-set:noir-pikpak': " + JSON.stringify(settings.pikpakDnsServers),
-    ...kept
-  ];
-  if (start < 0) lines.push(...policies); else lines.splice(start, end - start, ...policies);
+  const policies = kept.some(line => line.trim() && !line.trimStart().startsWith('#'))
+    ? [indent + 'nameserver-policy:', ...kept] : [];
+  lines.splice(start, end - start, ...policies);
   return input.slice(0, found.index) + lines.join(endline) + endline + input.slice(found.index + found[0].length);
 }
 
-result = setTopLevelScalar(result, 'mode', 'rule');
-if (!/^find-process-mode:[ \t]*['"]?(?:strict|always)['"]?(?:[ \t]*(?:#.*)?)?$/m.test(result.replaceAll('\r\n', '\n'))) {
-  result = setTopLevelScalar(result, 'find-process-mode', 'strict');
-}
-result = securePikPakDns(result);
+result = removePikPakDns(result);
 
 await writeFile(output, result, { flag: 'wx' });
-console.log('Prepared a private profile with PikPak proxy-only routing, guarded UDP, and proxied service DNS.');
-
+console.log('Prepared a private profile with normal PikPak routing and selectable ChatGPT.');
