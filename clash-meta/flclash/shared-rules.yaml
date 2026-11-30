@@ -2,18 +2,18 @@
 proxy-groups:
   - name: ChatGPT-NonHK
     type: select
-    proxies: [ChatGPT-�Զ�����]
+    proxies: [ChatGPT-自动测速]
     include-all-proxies: true
     use: [subscription]
-    exclude-filter: '(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|��|hong[ _-]*kong|(^|[^a-z])hkg?([^a-z]|$)|????|ʣ��|����|����|����|�ײ�|����|��ַ|����|����|^�ؼ�ҳ[:��]'
+    exclude-filter: '(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|港|hong[ _-]*kong|(^|[^a-z])hkg?([^a-z]|$)|🇭🇰|剩余|流量|到期|过期|套餐|官网|网址|订阅|公告|^回家页[:：]'
     empty-fallback: REJECT
 
-  - name: ChatGPT-�Զ�����
+  - name: ChatGPT-自动测速
     type: url-test
     hidden: true
     include-all-proxies: true
     use: [subscription]
-    exclude-filter: '(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|��|hong[ _-]*kong|(^|[^a-z])hkg?([^a-z]|$)|????|ʣ��|����|����|����|�ײ�|����|��ַ|����|����|^�ؼ�ҳ[:��]'
+    exclude-filter: '(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|港|hong[ _-]*kong|(^|[^a-z])hkg?([^a-z]|$)|🇭🇰|剩余|流量|到期|过期|套餐|官网|网址|订阅|公告|^回家页[:：]'
     url: https://www.gstatic.com/generate_204
     expected-status: 204
     interval: 1800

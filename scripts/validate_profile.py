@@ -52,6 +52,7 @@ def check_profile(raw):
     require(not raw.startswith(b"\xef\xbb\xbf"), "UTF-8 BOM")
     require(b"\r" not in raw and b"\0" not in raw, "Not plain LF text")
     text = raw.decode("utf-8")
+    require("\ufffd" not in text, "Corrupted Unicode replacement character in profile")
     require(not re.search(r"(?im)^\s*(ca-p12|ca-passphrase|password|token|auth-key)\s*=", text),
             "Credentials in profile")
     require(not re.search(r"tail[0-9a-f]+\.ts\.net", text, re.I), "Private tailnet identifier")
@@ -75,7 +76,7 @@ def check_profile(raw):
         if "policy-select-name" in opts:
             require(opts["policy-select-name"] in members, "Invalid default " + name)
         if parts[0] in {"url-test", "fallback"}:
-            require(int(opts["interval"]) >= (600 if name in {"ChatGPT�Զ�", "PikPak�Զ�"} else 1800), "Aggressive testing interval")
+            require(int(opts["interval"]) >= (600 if name in {"ChatGPT自动", "PikPak自动"} else 1800), "Aggressive testing interval")
         groups[name] = members
     policies = BUILTINS | groups.keys()
     for name, members in groups.items():
@@ -88,7 +89,7 @@ def check_profile(raw):
     for name in groups:
         visit(name, [])
     rules = [line.split(",") for line in sections["Rule"]]
-    require(sum(r[0] == "FINAL" for r in rules) == 1 and rules[-1] == ["FINAL", "©��֮��"], "Invalid final rule")
+    require(sum(r[0] == "FINAL" for r in rules) == 1 and rules[-1] == ["FINAL", "漏网之鱼"], "Invalid final rule")
     require(len(sections["Rule"]) == len(set(sections["Rule"])), "Duplicate local rule")
     for r in rules:
         require(r[0] in RULE_TYPES | {"RULE-SET", "DOMAIN-SET", "FINAL"}, "Unknown rule type")
@@ -96,16 +97,16 @@ def check_profile(raw):
         require(policy in policies, "Unresolved rule policy " + policy)
         if r[0] in {"IP-CIDR", "IP-CIDR6"}:
             ipaddress.ip_network(r[1])
-    for name, sample in {"��۽ڵ�": "HK01", "̨��ڵ�": "̨��01", "�ձ��ڵ�": "JP-01",
-                         "�¼��½ڵ�": "Singapore 01", "�����ڵ�": "US01", "�����ڵ�": "KR-01"}.items():
+    for name, sample in {"香港节点": "HK01", "台湾节点": "台湾01", "日本节点": "JP-01",
+                         "新加坡节点": "Singapore 01", "美国节点": "US01", "韩国节点": "KR-01"}.items():
         require(regexes[name].search(sample), "Regional regex mismatch " + name)
-    for name in ("�Զ�ѡ��", "����ת��", "�ֶ�ѡ��"):
-        require(not regexes[name].search("ʣ������ 30GB"), "Quota entry included")
-        require(regexes[name].search("V1-���HKT01|NF|VLESS"), "Realistic node excluded")
-    for sample in ("���01", "HK01", "hk-02", "Hong Kong 1", "HongKong02", "???? 01", "���01", "ʣ������ 30GB"):
-        require(not regexes["ChatGPT�Զ�"].search(sample), "ChatGPT excluded node admitted: " + sample)
-    for sample in ("US01", "�ձ�01", "̨��02", "SG01", "����01", "�¹�01", "����������3"):
-        require(regexes["ChatGPT�Զ�"].search(sample), "ChatGPT eligible node excluded: " + sample)
+    for name in ("自动选择", "故障转移", "手动选择"):
+        require(not regexes[name].search("剩余流量 30GB"), "Quota entry included")
+        require(regexes[name].search("V1-香港HKT01|NF|VLESS"), "Realistic node excluded")
+    for sample in ("香港01", "HK01", "hk-02", "Hong Kong 1", "HongKong02", "🇭🇰 01", "深港01", "剩余流量 30GB"):
+        require(not regexes["ChatGPT自动"].search(sample), "ChatGPT excluded node admitted: " + sample)
+    for sample in ("US01", "日本01", "台湾02", "SG01", "韩国01", "德国01", "新马来西亚3"):
+        require(regexes["ChatGPT自动"].search(sample), "ChatGPT eligible node excluded: " + sample)
     return sections, groups, rules
 
 
@@ -195,7 +196,7 @@ def validate(raw):
     expanded, sources = expand(rules)
     samples = {
         "hermes.staru.icu": "TAILSCALE", "secure.staru.icu": "TAILSCALE",
-        "nas.local": "DIRECT", "nas.home.arpa": "DIRECT", "demo.tail-example.ts.net": "Hermes����",
+        "nas.local": "DIRECT", "nas.home.arpa": "DIRECT", "demo.tail-example.ts.net": "Hermes内网",
         "quickconnect.to": "DIRECT", "api.10jqka.com.cn": "DIRECT", "push.hexin.cn": "DIRECT",
         "www.10jqka.com": "DIRECT",
         "www.hexin.com.cn": "DIRECT",
@@ -208,26 +209,26 @@ def validate(raw):
         "quote.eastmoney.com": "DIRECT", "pay.alipay.com": "DIRECT", "wx.qq.com": "DIRECT",
         "servicewechat.com": "DIRECT", "api.deepseek.com": "DIRECT", "chat.qwen.ai": "DIRECT",
         "dashscope.aliyuncs.com": "DIRECT", "www.feishu.cn": "DIRECT", "api.kimi.com": "DIRECT",
-        "chatgpt.com": "ChatGPT�Զ�", "api.openai.com": "ChatGPT�Զ�", "files.oaiusercontent.com": "ChatGPT�Զ�",
-        "api.anthropic.com": "AI����", "claude.ai": "AI����", "gemini.google.com": "AI����",
-        "aistudio.google.com": "AI����", "notebooklm.google.com": "AI����",
-        "copilot.microsoft.com": "AI����", "api.githubcopilot.com": "AI����",
+        "chatgpt.com": "ChatGPT自动", "api.openai.com": "ChatGPT自动", "files.oaiusercontent.com": "ChatGPT自动",
+        "api.anthropic.com": "AI服务", "claude.ai": "AI服务", "gemini.google.com": "AI服务",
+        "aistudio.google.com": "AI服务", "notebooklm.google.com": "AI服务",
+        "copilot.microsoft.com": "AI服务", "api.githubcopilot.com": "AI服务",
         "t.me": "Telegram", "api.telegram.org": "Telegram",
         "www.youtube.com": "YouTube", "rr1.googlevideo.com": "YouTube",
-        "www.netflix.com": "����Ӱ��", "www.disneyplus.com": "����Ӱ��",
+        "www.netflix.com": "国际影视", "www.disneyplus.com": "国际影视",
         "open.spotify.com": "Spotify", "www.tiktok.com": "TikTok",
-        "github.com": "���⿪��", "raw.githubusercontent.com": "���⿪��",
-        "www.google.com": "Google", "apple.com": "ƻ������", "www.icloud.com": "ƻ������",
-        "outlook.com": "΢������", "steamcommunity.com": "��Ϸƽ̨",
-        "download.steamcontent.com": "���ڷ���", "www.jd.com": "���ڷ���",
-        "www.bilibili.com": "���ڷ���", "www.baidu.com": "���ڷ���", "www.qq.com": "���ڷ���",
-        "ad.doubleclick.net": "�������",
+        "github.com": "海外开发", "raw.githubusercontent.com": "海外开发",
+        "www.google.com": "Google", "apple.com": "苹果服务", "www.icloud.com": "苹果服务",
+        "outlook.com": "微软服务", "steamcommunity.com": "游戏平台",
+        "download.steamcontent.com": "国内服务", "www.jd.com": "国内服务",
+        "www.bilibili.com": "国内服务", "www.baidu.com": "国内服务", "www.qq.com": "国内服务",
+        "ad.doubleclick.net": "广告拦截",
         "adx.ads.heytapmobi.com": "REJECT",
-        "oaistatic.com": "ChatGPT�Զ�", "withpersona.com": "ChatGPT�Զ�",
-        "host.livekit.cloud": "ChatGPT�Զ�",
-        "chat.openai.com.cdn.cloudflare.net": "ChatGPT�Զ�",
-        "openai-api.arkoselabs.com": "ChatGPT�Զ�", "chatgpt.livekit.cloud": "ChatGPT�Զ�",
-        "api.githubcopilotusercontent.com": "AI����",
+        "oaistatic.com": "ChatGPT自动", "withpersona.com": "ChatGPT自动",
+        "host.livekit.cloud": "ChatGPT自动",
+        "chat.openai.com.cdn.cloudflare.net": "ChatGPT自动",
+        "openai-api.arkoselabs.com": "ChatGPT自动", "chatgpt.livekit.cloud": "ChatGPT自动",
+        "api.githubcopilotusercontent.com": "AI服务",
         "dns.alidns.com": "DIRECT", "nas.lan": "DIRECT",
     }
     if not any(r[0] == "DOMAIN-SET" and "/AdvertisingLite/" in r[1] for r in rules):
@@ -242,17 +243,17 @@ def validate(raw):
         actual = route(expanded, ip=ip)
         require(actual == expected, f"IP route {ip}: {actual}")
         outcomes.append({"ip": ip, "expected": expected, "actual": actual})
-    for country, expected in [("CN", "���ڷ���"), (None, "©��֮��")]:
+    for country, expected in [("CN", "国内服务"), (None, "漏网之鱼")]:
         actual = route(expanded, host="unclassified.example", country=country)
         require(actual == expected, "Fallback order")
         outcomes.append({"host": "unclassified.example", "simulated_country": country,
                          "expected": expected, "actual": actual})
     # Regression: a non-AI server in AS20473 must not inherit the AI policy.
     actual = route(expanded, ip="108.61.5.82", asn=20473)
-    require(actual == "©��֮��", "Unrelated cloud server hijacked by AI/other broad policy")
+    require(actual == "漏网之鱼", "Unrelated cloud server hijacked by AI/other broad policy")
     outcomes.append({"ip": "108.61.5.82", "simulated_asn": 20473,
-                     "expected": "©��֮��", "actual": actual})
-    require(not any(r[0] == "IP-ASN" and r[1] == "20473" and r[2] == "AI����" for r in expanded),
+                     "expected": "漏网之鱼", "actual": actual})
+    require(not any(r[0] == "IP-ASN" and r[1] == "20473" and r[2] == "AI服务" for r in expanded),
             "Broad OpenAI ASN rule reintroduced")
     report = {
         "validated_at": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).isoformat(),

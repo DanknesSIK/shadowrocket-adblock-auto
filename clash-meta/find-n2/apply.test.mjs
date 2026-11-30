@@ -9,7 +9,7 @@ import test from 'node:test';
 const script = fileURLToPath(new URL('apply.mjs', import.meta.url));
 const nodes = `proxies:
   - {name: Japan-private, type: socks5, server: 192.0.2.10, port: 1080}
-  - {name: ���-private, type: socks5, server: 192.0.2.11, port: 1080}
+  - {name: 香港-private, type: socks5, server: 192.0.2.11, port: 1080}
 `;
 const unmanagedGroup = `  - name: Personal-routing
     type: select
@@ -107,7 +107,7 @@ function field(block, name) {
 
 function assertManagedGroups(yaml, aliases) {
   for (const [entry, auto, alias] of [
-    ['ChatGPT-NonHK', 'ChatGPT-�Զ�����', 'ChatGPT-Select'],
+    ['ChatGPT-NonHK', 'ChatGPT-自动测速', 'ChatGPT-Select'],
   ]) {
     const selector = group(yaml, entry);
     const automatic = group(yaml, auto);
@@ -136,7 +136,7 @@ function assertManagedGroups(yaml, aliases) {
   assert.ok(!/PikPak/.test(yaml));
   const filter = field(group(yaml, 'ChatGPT-NonHK'), 'exclude-filter').replace(/^'|'$/g, '');
   const exclude = new RegExp(filter.replace(/^\(\?i\)/, ''), 'i');
-  for (const name of ['���-private', 'Hong Kong 01', 'HK 02', '???? 03']) assert.ok(exclude.test(name));
+  for (const name of ['香港-private', 'Hong Kong 01', 'HK 02', '🇭🇰 03']) assert.ok(exclude.test(name));
   assert.ok(!exclude.test('Japan-private'));
 }
 
@@ -211,7 +211,7 @@ test('supports bare-dash group entries without inserting groups into nested node
     type: select
     proxies:
       - Japan-private
-      - ���-private
+      - 香港-private
 `;
   const source = profile(detached).replace(unmanagedGroup, '');
   const { input, output } = await workspace(t, source);
@@ -219,7 +219,7 @@ test('supports bare-dash group entries without inserting groups into nested node
   const result = await readFile(output, 'utf8');
   assertManagedGroups(result, false);
   assert.ok(result.includes(detached), 'preserve the original group and its nested node list');
-  for (const name of ['ChatGPT-NonHK', 'ChatGPT-�Զ�����']) {
+  for (const name of ['ChatGPT-NonHK', 'ChatGPT-自动测速']) {
     assert.ok(result.split('\n').includes(`  - name: ${name}`), `${name} must be a top-level group entry`);
   }
   assert.equal(await readFile(input, 'utf8'), source);
@@ -229,22 +229,22 @@ test('restores screenshot nodes while keeping regional and metadata filters', as
   const { input, output } = await workspace(t, profile());
   succeeds(run(input, output));
   const result = await readFile(output, 'utf8');
-  const restored = ['��ת��·2-�¼���OVH01', '��ת��·2-�ձ�01', '��ת��·2-������л���01'];
-  for (const name of ['ChatGPT-NonHK', 'ChatGPT-�Զ�����']) {
+  const restored = ['中转线路2-新加坡OVH01', '中转线路2-日本01', '中转线路2-香港自有机房01'];
+  for (const name of ['ChatGPT-NonHK', 'ChatGPT-自动测速']) {
     const value = field(group(result, name), 'exclude-filter').replace(/^'|'$/g, '');
     const filter = new RegExp(value.replace(/^\(\?i\)/, ''), 'i');
     for (const node of restored) {
-      const excludedByRegion = name.startsWith('ChatGPT') && node.includes('���');
+      const excludedByRegion = name.startsWith('ChatGPT') && node.includes('香港');
       assert.equal(filter.test(node), excludedByRegion, `${name} must only apply its regional filter to ${node}`);
     }
-    for (const node of ['ʣ��������6TB', '����ʱ�䣺2027-01-01', '��ַ��https://example.com', '�ؼ�ҳ:https://example.com']) {
+    for (const node of ['剩余流量：6TB', '过期时间：2027-01-01', '网址：https://example.com', '回家页:https://example.com']) {
       assert.ok(filter.test(node), `${name} must not offer subscription metadata as a node`);
     }
-    for (const node of ['��ת��·2-�¼���OVH02', '��ת��·2-�ձ�02', '��ת��·2-�ձ�010']) {
+    for (const node of ['中转线路2-新加坡OVH02', '中转线路2-日本02', '中转线路2-日本010']) {
       assert.ok(!filter.test(node), `${name} must retain ${node}`);
     }
     if (name.startsWith('PikPak')) {
-      assert.ok(!filter.test('��ת��·2-������л���02'), 'retain the fourth visible node for PikPak');
+      assert.ok(!filter.test('中转线路2-香港自有机房02'), 'retain the fourth visible node for PikPak');
     }
   }
 });

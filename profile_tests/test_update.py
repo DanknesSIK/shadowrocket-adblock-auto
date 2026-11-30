@@ -30,6 +30,12 @@ def report(raw):
 
 
 class UpdateTests(unittest.TestCase):
+    def test_rejects_damaged_unicode_before_publication(self):
+        raw = updater.pin(TEMPLATE, SHA)
+        damaged = raw.replace("ChatGPT".encode(), "ChatGPT\ufffd".encode(), 1)
+        with self.assertRaisesRegex(ValueError, "Corrupted Unicode"):
+            validator.check_profile(damaged)
+
     def test_git_lookup_requires_exact_upstream_branch(self):
         with patch("update_profile.subprocess.run", return_value=SimpleNamespace(stdout=SHA + "\trefs/heads/master\n")):
             self.assertEqual(updater.current_upstream(), SHA)

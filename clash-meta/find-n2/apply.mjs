@@ -122,7 +122,7 @@ if (!finalRule) throw new Error('Missing normal fallback route');
 const normalGroup = finalRule.split(',')[1].trim();
 if (retiredPikPakNames.has(normalGroup)) throw new Error('Choose a normal fallback route before removing PikPak');
 const groupsBlock = topLevelBlock(result, 'proxy-groups');
-const groups = groupsBlock[0].replace(/([\[\],\s])(['"]?)(PikPak-Auto|PikPak-�Զ�����|PikPak-Select)\2(?=[\],\s]|$)/g,
+const groups = groupsBlock[0].replace(/([\[\],\s])(['"]?)(PikPak-Auto|PikPak-自动测速|PikPak-Select)\2(?=[\],\s]|$)/g,
   (_, prefix) => prefix + normalGroup);
 result = result.slice(0, groupsBlock.index) + groups + result.slice(groupsBlock.index + groupsBlock[0].length);
 

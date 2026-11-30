@@ -178,8 +178,8 @@
     },
     {
       "host": "demo.tail-example.ts.net",
-      "expected": "Hermes����",
-      "actual": "Hermes����"
+      "expected": "Hermes内网",
+      "actual": "Hermes内网"
     },
     {
       "host": "quickconnect.to",
@@ -283,53 +283,53 @@
     },
     {
       "host": "chatgpt.com",
-      "expected": "ChatGPT�Զ�",
-      "actual": "ChatGPT�Զ�"
+      "expected": "ChatGPT自动",
+      "actual": "ChatGPT自动"
     },
     {
       "host": "api.openai.com",
-      "expected": "ChatGPT�Զ�",
-      "actual": "ChatGPT�Զ�"
+      "expected": "ChatGPT自动",
+      "actual": "ChatGPT自动"
     },
     {
       "host": "files.oaiusercontent.com",
-      "expected": "ChatGPT�Զ�",
-      "actual": "ChatGPT�Զ�"
+      "expected": "ChatGPT自动",
+      "actual": "ChatGPT自动"
     },
     {
       "host": "api.anthropic.com",
-      "expected": "AI����",
-      "actual": "AI����"
+      "expected": "AI服务",
+      "actual": "AI服务"
     },
     {
       "host": "claude.ai",
-      "expected": "AI����",
-      "actual": "AI����"
+      "expected": "AI服务",
+      "actual": "AI服务"
     },
     {
       "host": "gemini.google.com",
-      "expected": "AI����",
-      "actual": "AI����"
+      "expected": "AI服务",
+      "actual": "AI服务"
     },
     {
       "host": "aistudio.google.com",
-      "expected": "AI����",
-      "actual": "AI����"
+      "expected": "AI服务",
+      "actual": "AI服务"
     },
     {
       "host": "notebooklm.google.com",
-      "expected": "AI����",
-      "actual": "AI����"
+      "expected": "AI服务",
+      "actual": "AI服务"
     },
     {
       "host": "copilot.microsoft.com",
-      "expected": "AI����",
-      "actual": "AI����"
+      "expected": "AI服务",
+      "actual": "AI服务"
     },
     {
       "host": "api.githubcopilot.com",
-      "expected": "AI����",
-      "actual": "AI����"
+      "expected": "AI服务",
+      "actual": "AI服务"
     },
     {
       "host": "t.me",
@@ -353,13 +353,13 @@
     },
     {
       "host": "www.netflix.com",
-      "expected": "����Ӱ��",
-      "actual": "����Ӱ��"
+      "expected": "国际影视",
+      "actual": "国际影视"
     },
     {
       "host": "www.disneyplus.com",
-      "expected": "����Ӱ��",
-      "actual": "����Ӱ��"
+      "expected": "国际影视",
+      "actual": "国际影视"
     },
     {
       "host": "open.spotify.com",
@@ -373,13 +373,13 @@
     },
     {
       "host": "github.com",
-      "expected": "���⿪��",
-      "actual": "���⿪��"
+      "expected": "海外开发",
+      "actual": "海外开发"
     },
     {
       "host": "raw.githubusercontent.com",
-      "expected": "���⿪��",
-      "actual": "���⿪��"
+      "expected": "海外开发",
+      "actual": "海外开发"
     },
     {
       "host": "www.google.com",
@@ -388,48 +388,48 @@
     },
     {
       "host": "apple.com",
-      "expected": "ƻ������",
-      "actual": "ƻ������"
+      "expected": "苹果服务",
+      "actual": "苹果服务"
     },
     {
       "host": "www.icloud.com",
-      "expected": "ƻ������",
-      "actual": "ƻ������"
+      "expected": "苹果服务",
+      "actual": "苹果服务"
     },
     {
       "host": "outlook.com",
-      "expected": "΢������",
-      "actual": "΢������"
+      "expected": "微软服务",
+      "actual": "微软服务"
     },
     {
       "host": "steamcommunity.com",
-      "expected": "��Ϸƽ̨",
-      "actual": "��Ϸƽ̨"
+      "expected": "游戏平台",
+      "actual": "游戏平台"
     },
     {
       "host": "download.steamcontent.com",
-      "expected": "���ڷ���",
-      "actual": "���ڷ���"
+      "expected": "国内服务",
+      "actual": "国内服务"
     },
     {
       "host": "www.jd.com",
-      "expected": "���ڷ���",
-      "actual": "���ڷ���"
+      "expected": "国内服务",
+      "actual": "国内服务"
     },
     {
       "host": "www.bilibili.com",
-      "expected": "���ڷ���",
-      "actual": "���ڷ���"
+      "expected": "国内服务",
+      "actual": "国内服务"
     },
     {
       "host": "www.baidu.com",
-      "expected": "���ڷ���",
-      "actual": "���ڷ���"
+      "expected": "国内服务",
+      "actual": "国内服务"
     },
     {
       "host": "www.qq.com",
-      "expected": "���ڷ���",
-      "actual": "���ڷ���"
+      "expected": "国内服务",
+      "actual": "国内服务"
     },
     {
       "host": "adx.ads.heytapmobi.com",
@@ -438,38 +438,38 @@
     },
     {
       "host": "oaistatic.com",
-      "expected": "ChatGPT�Զ�",
-      "actual": "ChatGPT�Զ�"
+      "expected": "ChatGPT自动",
+      "actual": "ChatGPT自动"
     },
     {
       "host": "withpersona.com",
-      "expected": "ChatGPT�Զ�",
-      "actual": "ChatGPT�Զ�"
+      "expected": "ChatGPT自动",
+      "actual": "ChatGPT自动"
     },
     {
       "host": "host.livekit.cloud",
-      "expected": "ChatGPT�Զ�",
-      "actual": "ChatGPT�Զ�"
+      "expected": "ChatGPT自动",
+      "actual": "ChatGPT自动"
     },
     {
       "host": "chat.openai.com.cdn.cloudflare.net",
-      "expected": "ChatGPT�Զ�",
-      "actual": "ChatGPT�Զ�"
+      "expected": "ChatGPT自动",
+      "actual": "ChatGPT自动"
     },
     {
       "host": "openai-api.arkoselabs.com",
-      "expected": "ChatGPT�Զ�",
-      "actual": "ChatGPT�Զ�"
+      "expected": "ChatGPT自动",
+      "actual": "ChatGPT自动"
     },
     {
       "host": "chatgpt.livekit.cloud",
-      "expected": "ChatGPT�Զ�",
-      "actual": "ChatGPT�Զ�"
+      "expected": "ChatGPT自动",
+      "actual": "ChatGPT自动"
     },
     {
       "host": "api.githubcopilotusercontent.com",
-      "expected": "AI����",
-      "actual": "AI����"
+      "expected": "AI服务",
+      "actual": "AI服务"
     },
     {
       "host": "dns.alidns.com",
@@ -504,20 +504,20 @@
     {
       "host": "unclassified.example",
       "simulated_country": "CN",
-      "expected": "���ڷ���",
-      "actual": "���ڷ���"
+      "expected": "国内服务",
+      "actual": "国内服务"
     },
     {
       "host": "unclassified.example",
       "simulated_country": null,
-      "expected": "©��֮��",
-      "actual": "©��֮��"
+      "expected": "漏网之鱼",
+      "actual": "漏网之鱼"
     },
     {
       "ip": "108.61.5.82",
       "simulated_asn": 20473,
-      "expected": "©��֮��",
-      "actual": "©��֮��"
+      "expected": "漏网之鱼",
+      "actual": "漏网之鱼"
     }
   ],
   "release_guard": {

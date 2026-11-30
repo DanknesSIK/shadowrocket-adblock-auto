@@ -65,7 +65,7 @@ def render_shared_rules(text, root):
     for marker, value in {
         "# @shared-ad-reject": ad_rule,
         "# @shared-ths": "\n".join(row + ",DIRECT" for row in ths),
-        "# @shared-chatgpt": "\n".join(row + ",ChatGPT�Զ�" for row in chatgpt),
+        "# @shared-chatgpt": "\n".join(row + ",ChatGPT自动" for row in chatgpt),
     }.items():
         require(text.splitlines().count(marker) == 1, "Missing or repeated template marker: " + marker)
         text = "\n".join(value if line == marker else line for line in text.split("\n"))
@@ -101,13 +101,13 @@ def emergency_profile(raw):
     general = [l for l in sections["General"] if not l.startswith(("update-url =", "dns-server ="))]
     general.insert(0, "dns-server = system")
     lines = [
-        "# ���Ӧ������ | ��Զ�̹����޽ű����޽��ܡ����Զ�����",
-        "# ��ҳѡ����ýڵ㣬ȫ��·��ѡ�����ã�ͣ�����о�ģ�顣",
-        "# ���������ػ�����������ȷ�ľܾ��������������ʹ�������á�",
-        "# ֻʹ��ϵͳ DNS�������û��Զ��رտͻ���ȫ�� Tailscale ���á�",
-        "# ������ NAS ���ã�Զ�� ts.net ���ʱ��ܾ����������͵�����������",
-        "# �����Ų� Tailscale�����ڿͻ����ֶ��ر���ȫ�ֿ��ء�",
-        "# ���Զ����±��ļ��������ûָ����л� FengGe.conf��", "",
+        "# 凤歌应急配置 | 无远程规则、无脚本、无解密、无自动测速",
+        "# 首页选择可用节点，全局路由选择配置；停用所有旧模块。",
+        "# 仅保留本地基础分流和明确的拒绝项。完整广告过滤需使用主配置。",
+        "# 只使用系统 DNS；不启用或自动关闭客户端全局 Tailscale 设置。",
+        "# 局域网 NAS 可用，远程 ts.net 访问被拒绝，避免误送到公共代理。",
+        "# 如需排查 Tailscale，请在客户端手动关闭其全局开关。",
+        "# 不自动更新本文件；主配置恢复后切回 FengGe.conf。", "",
         "[General]", *general, "", "[Rule]",
     ]
     for line in sections["Rule"]:
@@ -118,8 +118,8 @@ def emergency_profile(raw):
             lines.append("FINAL,PROXY")
             continue
         policy = p[2]
-        p[2] = "REJECT" if policy in {"Hermes����", "TAILSCALE", "REJECT"} else (
-            "DIRECT" if policy in {"DIRECT", "���ڷ���", "ƻ������", "΢������"} else "PROXY")
+        p[2] = "REJECT" if policy in {"Hermes内网", "TAILSCALE", "REJECT"} else (
+            "DIRECT" if policy in {"DIRECT", "国内服务", "苹果服务", "微软服务"} else "PROXY")
         lines.append(",".join(p))
     # Broad domestic domains provide useful operation even with no remote table.
     pos = lines.index("GEOIP,CN,DIRECT")
