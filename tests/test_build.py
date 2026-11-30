@@ -7,6 +7,18 @@ class BuilderTests(unittest.TestCase):
         self.assertTrue(protected(r"^https?:\/\/pay\.alipay\.com", ["alipay.com"]))
         self.assertFalse(protected("DOMAIN,notopenai.com,REJECT", ["openai.com"]))
 
+    def test_published_pikpak_domains_are_protected(self):
+        import json
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[1]
+        cfg = json.loads((root / "sources.json").read_text(encoding="utf-8"))["settings"]
+        domains = json.loads((root / "clash-meta/find-n2/sources.json").read_text(encoding="utf-8"))["consumer"]["pikpakDnsDomains"]
+        for domain in domains:
+            with self.subTest(domain=domain):
+                self.assertIn(domain, cfg["protected_domain_suffixes"])
+                self.assertFalse(accepts("Rule", "DOMAIN-SUFFIX," + domain + ",REJECT", cfg))
+                self.assertFalse(accepts("URL Rewrite", "https://api." + domain + "/login - reject", cfg))
+
     def test_rules_are_reject_only(self):
         cfg = {"protected_domain_suffixes": ["qq.com"]}
         self.assertTrue(accepts("Rule", "DOMAIN,ads.test.com,REJECT", cfg))
