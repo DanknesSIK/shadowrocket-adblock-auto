@@ -30,6 +30,21 @@ def report(raw):
 
 
 class UpdateTests(unittest.TestCase):
+    def test_ai_fixed_default_and_optional_conservative_testing(self):
+        sections, groups, rules = validator.check_profile(updater.pin(TEMPLATE, SHA))
+        self.assertEqual(groups['ChatGPT/Gemini'], ['非港手动', 'ChatGPT自动'])
+        self.assertEqual(groups['非港手动'], [])
+        for name, interval in [('ChatGPT自动', 1800), ('自动选择', 3600), ('故障转移', 3600)]:
+            line = next(x for x in sections['Proxy Group'] if x.startswith(name + ' = '))
+            self.assertIn('interval=' + str(interval), line)
+            self.assertIn('timeout=8', line)
+            self.assertIn('url=https://www.gstatic.com/generate_204', line)
+        for host in ['chatgpt.com', 'gemini.google.com', 'aistudio.google.com',
+                     'notebooklm.google.com', 'generativelanguage.googleapis.com']:
+            self.assertEqual(validator.route(rules, host=host), 'ChatGPT/Gemini')
+        gemini = next(r for r in rules if r[0] == 'RULE-SET' and '/Gemini/' in r[1])
+        self.assertEqual(gemini[2], 'ChatGPT/Gemini')
+
     def test_rejects_damaged_unicode_before_publication(self):
         raw = updater.pin(TEMPLATE, SHA)
         damaged = raw.replace("ChatGPT".encode(), "ChatGPT\ufffd".encode(), 1)

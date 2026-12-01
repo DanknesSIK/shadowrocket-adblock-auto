@@ -65,7 +65,7 @@ def render_shared_rules(text, root):
     for marker, value in {
         "# @shared-ad-reject": ad_rule,
         "# @shared-ths": "\n".join(row + ",DIRECT" for row in ths),
-        "# @shared-chatgpt": "\n".join(row + ",ChatGPT自动" for row in chatgpt),
+        "# @shared-chatgpt": "\n".join(row + ",ChatGPT/Gemini" for row in chatgpt),
     }.items():
         require(text.splitlines().count(marker) == 1, "Missing or repeated template marker: " + marker)
         text = "\n".join(value if line == marker else line for line in text.split("\n"))

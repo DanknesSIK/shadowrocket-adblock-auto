@@ -107,6 +107,12 @@ def check_profile(raw):
         require(not regexes["ChatGPT自动"].search(sample), "ChatGPT excluded node admitted: " + sample)
     for sample in ("US01", "日本01", "台湾02", "SG01", "韩国01", "德国01", "新马来西亚3"):
         require(regexes["ChatGPT自动"].search(sample), "ChatGPT eligible node excluded: " + sample)
+    require(regexes["非港手动"].pattern == regexes["ChatGPT自动"].pattern,
+            "Manual and automatic AI eligibility differs")
+    require(groups["非港手动"] == [], "Non-HK selector must not bypass its filter")
+    require(groups["ChatGPT/Gemini"] == ["非港手动", "ChatGPT自动"], "Combined AI group members")
+    require("ChatGPT/Gemini = select,非港手动,ChatGPT自动,policy-select-name=非港手动"
+            in sections["Proxy Group"], "AI must default to a fixed non-HK node")
     return sections, groups, rules
 
 
@@ -195,6 +201,9 @@ def validate(raw):
     sections, groups, rules = check_profile(raw)
     expanded, sources = expand(rules)
     samples = {
+        "ai.google.dev": "ChatGPT/Gemini",
+        "makersuite.google.com": "ChatGPT/Gemini",
+        "alkalimakersuite-pa.clients6.google.com": "ChatGPT/Gemini",
         "hermes.staru.icu": "TAILSCALE", "secure.staru.icu": "TAILSCALE",
         "nas.local": "DIRECT", "nas.home.arpa": "DIRECT", "demo.tail-example.ts.net": "Hermes内网",
         "quickconnect.to": "DIRECT", "api.10jqka.com.cn": "DIRECT", "push.hexin.cn": "DIRECT",
@@ -209,9 +218,9 @@ def validate(raw):
         "quote.eastmoney.com": "DIRECT", "pay.alipay.com": "DIRECT", "wx.qq.com": "DIRECT",
         "servicewechat.com": "DIRECT", "api.deepseek.com": "DIRECT", "chat.qwen.ai": "DIRECT",
         "dashscope.aliyuncs.com": "DIRECT", "www.feishu.cn": "DIRECT", "api.kimi.com": "DIRECT",
-        "chatgpt.com": "ChatGPT自动", "api.openai.com": "ChatGPT自动", "files.oaiusercontent.com": "ChatGPT自动",
-        "api.anthropic.com": "AI服务", "claude.ai": "AI服务", "gemini.google.com": "AI服务",
-        "aistudio.google.com": "AI服务", "notebooklm.google.com": "AI服务",
+        "chatgpt.com": "ChatGPT/Gemini", "api.openai.com": "ChatGPT/Gemini", "files.oaiusercontent.com": "ChatGPT/Gemini",
+        "api.anthropic.com": "AI服务", "claude.ai": "AI服务", "gemini.google.com": "ChatGPT/Gemini",
+        "aistudio.google.com": "ChatGPT/Gemini", "notebooklm.google.com": "ChatGPT/Gemini",
         "copilot.microsoft.com": "AI服务", "api.githubcopilot.com": "AI服务",
         "t.me": "Telegram", "api.telegram.org": "Telegram",
         "www.youtube.com": "YouTube", "rr1.googlevideo.com": "YouTube",
@@ -224,10 +233,10 @@ def validate(raw):
         "www.bilibili.com": "国内服务", "www.baidu.com": "国内服务", "www.qq.com": "国内服务",
         "ad.doubleclick.net": "广告拦截",
         "adx.ads.heytapmobi.com": "REJECT",
-        "oaistatic.com": "ChatGPT自动", "withpersona.com": "ChatGPT自动",
-        "host.livekit.cloud": "ChatGPT自动",
-        "chat.openai.com.cdn.cloudflare.net": "ChatGPT自动",
-        "openai-api.arkoselabs.com": "ChatGPT自动", "chatgpt.livekit.cloud": "ChatGPT自动",
+        "oaistatic.com": "ChatGPT/Gemini", "withpersona.com": "ChatGPT/Gemini",
+        "host.livekit.cloud": "ChatGPT/Gemini",
+        "chat.openai.com.cdn.cloudflare.net": "ChatGPT/Gemini",
+        "openai-api.arkoselabs.com": "ChatGPT/Gemini", "chatgpt.livekit.cloud": "ChatGPT/Gemini",
         "api.githubcopilotusercontent.com": "AI服务",
         "dns.alidns.com": "DIRECT", "nas.lan": "DIRECT",
     }

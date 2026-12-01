@@ -1,14 +1,14 @@
 {
-  "validated_at": "2026-11-30T23:50:24.896551+08:00",
+  "validated_at": "2026-12-01T16:48:10.061098+08:00",
   "profile": "profiles/FengGe.conf",
-  "profile_bytes": 14573,
-  "profile_sha256": "8161e2b72fdb006b4ade8dc050df4619273eecbb1e66b6e2992bd435111abf72",
-  "groups": 26,
+  "profile_bytes": 14903,
+  "profile_sha256": "eea34fbd950b80d7638c2ffc9d64939f030c5f8a2ff33a2117ac93bd714f1749",
+  "groups": 28,
   "local_rule_lines": 130,
   "remote_files": 17,
   "expanded_rule_entries": 10078,
   "remote_bytes": 227249,
-  "sample_checks_passed": 72,
+  "sample_checks_passed": 75,
   "device_tested": false,
   "upstream_commit": "0b6897dc17e0c513d25449c935a9694818e32f0c",
   "limitations": [
@@ -157,6 +157,21 @@
   ],
   "route_samples": [
     {
+      "host": "ai.google.dev",
+      "expected": "ChatGPT/Gemini",
+      "actual": "ChatGPT/Gemini"
+    },
+    {
+      "host": "makersuite.google.com",
+      "expected": "ChatGPT/Gemini",
+      "actual": "ChatGPT/Gemini"
+    },
+    {
+      "host": "alkalimakersuite-pa.clients6.google.com",
+      "expected": "ChatGPT/Gemini",
+      "actual": "ChatGPT/Gemini"
+    },
+    {
       "host": "hermes.staru.icu",
       "expected": "TAILSCALE",
       "actual": "TAILSCALE"
@@ -283,18 +298,18 @@
     },
     {
       "host": "chatgpt.com",
-      "expected": "ChatGPT自动",
-      "actual": "ChatGPT自动"
+      "expected": "ChatGPT/Gemini",
+      "actual": "ChatGPT/Gemini"
     },
     {
       "host": "api.openai.com",
-      "expected": "ChatGPT自动",
-      "actual": "ChatGPT自动"
+      "expected": "ChatGPT/Gemini",
+      "actual": "ChatGPT/Gemini"
     },
     {
       "host": "files.oaiusercontent.com",
-      "expected": "ChatGPT自动",
-      "actual": "ChatGPT自动"
+      "expected": "ChatGPT/Gemini",
+      "actual": "ChatGPT/Gemini"
     },
     {
       "host": "api.anthropic.com",
@@ -308,18 +323,18 @@
     },
     {
       "host": "gemini.google.com",
-      "expected": "AI服务",
-      "actual": "AI服务"
+      "expected": "ChatGPT/Gemini",
+      "actual": "ChatGPT/Gemini"
     },
     {
       "host": "aistudio.google.com",
-      "expected": "AI服务",
-      "actual": "AI服务"
+      "expected": "ChatGPT/Gemini",
+      "actual": "ChatGPT/Gemini"
     },
     {
       "host": "notebooklm.google.com",
-      "expected": "AI服务",
-      "actual": "AI服务"
+      "expected": "ChatGPT/Gemini",
+      "actual": "ChatGPT/Gemini"
     },
     {
       "host": "copilot.microsoft.com",
@@ -438,33 +453,33 @@
     },
     {
       "host": "oaistatic.com",
-      "expected": "ChatGPT自动",
-      "actual": "ChatGPT自动"
+      "expected": "ChatGPT/Gemini",
+      "actual": "ChatGPT/Gemini"
     },
     {
       "host": "withpersona.com",
-      "expected": "ChatGPT自动",
-      "actual": "ChatGPT自动"
+      "expected": "ChatGPT/Gemini",
+      "actual": "ChatGPT/Gemini"
     },
     {
       "host": "host.livekit.cloud",
-      "expected": "ChatGPT自动",
-      "actual": "ChatGPT自动"
+      "expected": "ChatGPT/Gemini",
+      "actual": "ChatGPT/Gemini"
     },
     {
       "host": "chat.openai.com.cdn.cloudflare.net",
-      "expected": "ChatGPT自动",
-      "actual": "ChatGPT自动"
+      "expected": "ChatGPT/Gemini",
+      "actual": "ChatGPT/Gemini"
     },
     {
       "host": "openai-api.arkoselabs.com",
-      "expected": "ChatGPT自动",
-      "actual": "ChatGPT自动"
+      "expected": "ChatGPT/Gemini",
+      "actual": "ChatGPT/Gemini"
     },
     {
       "host": "chatgpt.livekit.cloud",
-      "expected": "ChatGPT自动",
-      "actual": "ChatGPT自动"
+      "expected": "ChatGPT/Gemini",
+      "actual": "ChatGPT/Gemini"
     },
     {
       "host": "api.githubcopilotusercontent.com",
@@ -534,9 +549,9 @@
   },
   "pikpak_strict_profile": {
     "path": "profiles/FengGe-PikPak-Strict.conf",
-    "bytes": 14587,
-    "sha256": "e5fce7a9d5afbea330e09e2b2d62c1e133879d19d637fa2c662c363af0aa1e2f",
-    "sample_checks_passed": 72,
+    "bytes": 14917,
+    "sha256": "1ee9b963c54d87df4cf563f78ee1e3f995eeced3ca3dd5fc5c99c5d15b425b57",
+    "sample_checks_passed": 75,
     "mode": "normal-profile-compatibility",
     "device_tested": false
   }
