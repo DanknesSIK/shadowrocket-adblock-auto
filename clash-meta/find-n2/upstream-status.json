@@ -132,12 +132,12 @@
     {
       "path": "acl4ssr/Clash/ChinaMedia.list",
       "rules": 38,
-      "sha256": "0a3d94d6f632a3cab5a0884ccb95f4062059c7330f7834f073a3b465b1ef74e3"
+      "sha256": "c7b70727050e9c106724578966a54589bf03de778c2001eb5823f0a4c4cdb7c1"
     },
     {
       "path": "acl4ssr/Clash/ProxyMedia.list",
       "rules": 309,
-      "sha256": "489c84e6b8448f560de19a23620323b7947eca338a560dddc298279133d97ead"
+      "sha256": "0e46b74bc7ab60c90bdf0eaaddf190ddcf93265b53b4aada77df480277d04c7b"
     },
     {
       "path": "acl4ssr/Clash/ProxyGFWlist.list",
@@ -156,8 +156,8 @@
     },
     {
       "path": "acl4ssr/Clash/Download.list",
-      "rules": 22,
-      "sha256": "62b72d16b8f2bcbc80eb2c7af35dc03b31c4d82e732af6d227c2a311f04bdadc"
+      "rules": 15,
+      "sha256": "dac5db6024240cf729eae6ff8458f3ae7f4b6d6fa86e152c8b0f0e72d52e6df9"
     },
     {
       "path": "pikpak.list",
