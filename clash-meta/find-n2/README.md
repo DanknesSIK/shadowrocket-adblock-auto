@@ -1,23 +1,42 @@
-# OPPO Find N2 · Clash Meta
+# OPPO Find N2 · 完整分流方案
 
-PikPak 已恢复常规分流。生成器会移除旧的 PikPak 专属分组、域名规则、进程规则、STUN IP、拒绝回退及绑定到专属组的 DNS 策略。PikPak 的实际出口由当前配置的通用规则和主代理决定。
+完整加密订阅由 [ClashMetaForAndroid/profiles](https://github.com/DanknesSIK/ClashMetaForAndroid/tree/main/profiles) 发布。这里维护公开策略、迁移程序和每日同步的规则镜像。
 
-ChatGPT 使用可手动选择的 `ChatGPT-NonHK`，第一项 `ChatGPT-自动测速` 恢复自动选择。候选按节点名称排除香港，自动测速间隔为 30 分钟，切换容差为 150 毫秒。
+| 流量 | 默认出口 | 手动调整 |
+| --- | --- | --- |
+| 局域网、同花顺 | DIRECT | 同花顺优先直连 |
+| ChatGPT、Gemini、其他规则覆盖的海外 AI | ChatGPT-NonHK | 非香港节点，或非香港自动测速 |
+| YouTube、Netflix、Telegram | 主代理 | 每类独立选节点或自动测速 |
+| 微软、OneDrive、Bing | DIRECT | 微软服务组可切换代理 |
+| 苹果 | DIRECT | 苹果服务组可切换代理 |
+| 国外媒体 | 主代理 | 独立选节点或自动测速 |
+| Steam 国内下载 | DIRECT | 优先于游戏平台规则 |
+| Steam、Epic、Origin、Sony、Nintendo | 主代理 | 游戏平台组可选直连或节点 |
+| 国内域名、国内媒体及国内 IP | 国内直连 | 默认 DIRECT |
+| 广告 | REJECT | 广告过滤选 DIRECT 可关闭域名广告拦截 |
+| 其他国外规则、未匹配流量 | 主代理、漏网之鱼 | 漏网之鱼保留原兜底作为第一项 |
 
-## 更新现有配置
+ChatGPT-NonHK 保留原名称，覆盖 Gemini。地区按节点名称过滤，并不能保证服务解锁。新增自动测速使用 30 分钟间隔、150 毫秒容差。既有节点、DNS、TUN 和用户自定义分组保留；既有自动组参数保留。
 
-在本机使用当前完整 YAML 生成新文件，再导入 Clash Meta。
+PikPak 继续使用通用规则，没有恢复旧专属分组、拒绝回退或专属 DNS。国内规则仍可能使部分请求直连。
+
+## 配置文件
+
+- [公开完整示例](routing.example.yaml)：有完整分组、规则与提供器；唯一节点是文档保留地址，必须换成自己的节点才能使用。它不含私人订阅和真实节点。
+- [生成器](apply.mjs) 调用 [完整策略模块](full-routing.mjs)，将已有完整配置迁移到当前方案。
+- [同花顺直连清单](../shared/ths-direct.list) 与 [ChatGPT 清单](../shared/chatgpt.list) 独立维护。
 
 ```bash
 node clash-meta/find-n2/apply.mjs Current-Profile.yaml Updated-Profile.yaml
+node --test clash-meta/find-n2/apply.test.mjs
 ```
 
-生成器保留节点和其他分流，移除对 PikPak 远程规则清单的引用。已加密的完整订阅位于 [ClashMetaForAndroid](https://github.com/DanknesSIK/ClashMetaForAndroid/tree/main/profiles)，固定 URL 由该仓库维护。
+程序拒绝覆盖输入或既有输出，保留自定义规则；服务规则排在通用国内规则之前，自定义规则排在新通用规则之前，最后只保留一个兜底。重复执行结果一致。
 
-普通分流可能按中国域名及 IP 规则直连部分请求。该配置以恢复正常访问为目标，不再提供 PikPak 专属的代理失败拒绝策略。尚需在手机上验证登录。
+## 自动更新
 
-## 上游规则
+GitHub Actions 每日检查 ACL4SSR 镜像，失败则不发布不完整快照。规则提供器每天刷新。手机上只有远程订阅“更新配置”才会更新分组结构，刷新规则提供器不会新增分组。完整配置继续用原 Age 私钥导入和解密；不能把明文节点、私钥提交仓库。
 
-ACL4SSR 镜像继续每日检查并提供给原有规则提供器。[ACL4SSR/ACL4SSR](https://github.com/ACL4SSR/ACL4SSR) 使用 CC BY-SA 4.0。历史 PikPak 镜像保留来源和 GPL-2.0 许可记录，当前配置停止加载。
+新增规则镜像与共享清单通过主代理下载，避免 GitHub 原始链接直连不通导致规则缺失。规则下载失败时应查看日志与主代理的连通性。
 
-[同花顺直连清单](../shared/ths-direct.list) 和 [FlClash 片段](../flclash/shared-rules.yaml) 可按需要合并。
+上游 [ACL4SSR/ACL4SSR](https://github.com/ACL4SSR/ACL4SSR) 使用 CC BY-SA 4.0，许可保存在 mirror/licenses。历史 PikPak 镜像保留来源与 GPL-2.0 许可，当前配置不加载。

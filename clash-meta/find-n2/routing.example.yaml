@@ -1,0 +1,325 @@
+# 示例节点使用文档专用地址，不能联网。请替换 proxies 或接入自己的 proxy-providers。
+mode: rule
+mixed-port: 7890
+allow-lan: false
+ipv6: false
+proxies:
+  - name: 请替换为你的节点
+    type: socks5
+    server: 192.0.2.1
+    port: 1080
+proxy-groups:
+  - name: ChatGPT-NonHK
+    type: select
+    proxies: [ChatGPT-自动测速]
+    include-all: true
+    exclude-filter: '(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|港|hong[ _-]*kong|(^|[^a-z])hkg?([^a-z]|$)|🇭🇰|剩余|流量|到期|过期|套餐|官网|网址|订阅|公告|^回家页[:：]'
+    empty-fallback: REJECT
+  - name: 主代理
+    type: select
+    proxies: [全局自动测速]
+    include-all: true
+  - name: 国内直连
+    type: select
+    proxies: [DIRECT, 主代理]
+  - name: ChatGPT-自动测速
+    type: url-test
+    hidden: true
+    include-all: true
+    exclude-filter: '(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|港|hong[ _-]*kong|(^|[^a-z])hkg?([^a-z]|$)|🇭🇰|剩余|流量|到期|过期|套餐|官网|网址|订阅|公告|^回家页[:：]'
+    url: https://www.gstatic.com/generate_204
+    expected-status: 204
+    interval: 1800
+    tolerance: 150
+    lazy: true
+    empty-fallback: REJECT
+  - name: YouTube
+    type: select
+    proxies: ["主代理","全局自动测速","DIRECT"]
+    include-all: true
+    exclude-filter: "(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|剩余流量|套餐到期|过期时间|距离下次重置|重置时间|^网址[:：]|^回家页[:：]"
+  - name: Netflix
+    type: select
+    proxies: ["主代理","全局自动测速","DIRECT"]
+    include-all: true
+    exclude-filter: "(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|剩余流量|套餐到期|过期时间|距离下次重置|重置时间|^网址[:：]|^回家页[:：]"
+  - name: Telegram
+    type: select
+    proxies: ["主代理","全局自动测速","DIRECT"]
+    include-all: true
+    exclude-filter: "(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|剩余流量|套餐到期|过期时间|距离下次重置|重置时间|^网址[:：]|^回家页[:：]"
+  - name: 微软服务
+    type: select
+    proxies: ["DIRECT","主代理","全局自动测速"]
+    include-all: true
+    exclude-filter: "(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|剩余流量|套餐到期|过期时间|距离下次重置|重置时间|^网址[:：]|^回家页[:：]"
+  - name: 苹果服务
+    type: select
+    proxies: ["DIRECT","主代理","全局自动测速"]
+    include-all: true
+    exclude-filter: "(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|剩余流量|套餐到期|过期时间|距离下次重置|重置时间|^网址[:：]|^回家页[:：]"
+  - name: 国外媒体
+    type: select
+    proxies: ["主代理","全局自动测速","DIRECT"]
+    include-all: true
+    exclude-filter: "(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|剩余流量|套餐到期|过期时间|距离下次重置|重置时间|^网址[:：]|^回家页[:：]"
+  - name: 游戏平台
+    type: select
+    proxies: ["主代理","DIRECT","全局自动测速"]
+    include-all: true
+    exclude-filter: "(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|剩余流量|套餐到期|过期时间|距离下次重置|重置时间|^网址[:：]|^回家页[:：]"
+  - name: 广告过滤
+    type: select
+    proxies: ["REJECT","DIRECT"]
+  - name: 漏网之鱼
+    type: select
+    proxies: ["主代理","DIRECT","全局自动测速"]
+  - name: 全局自动测速
+    type: url-test
+    hidden: true
+    include-all: true
+    exclude-filter: "(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|剩余流量|套餐到期|过期时间|距离下次重置|重置时间|^网址[:：]|^回家页[:：]"
+    url: https://www.gstatic.com/generate_204
+    expected-status: 204
+    interval: 1800
+    tolerance: 150
+    lazy: true
+    empty-fallback: REJECT
+rule-providers:
+  routing-lan:
+    type: http
+    behavior: classical
+    format: text
+    path: ./ruleset/routing-lan.list
+    url: https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/clash-meta/find-n2/mirror/acl4ssr/Clash/LocalAreaNetwork.list
+    proxy: 主代理
+    interval: 86400
+  routing-unban:
+    type: http
+    behavior: classical
+    format: text
+    path: ./ruleset/routing-unban.list
+    url: https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/clash-meta/find-n2/mirror/acl4ssr/Clash/UnBan.list
+    proxy: 主代理
+    interval: 86400
+  routing-ads:
+    type: http
+    behavior: classical
+    format: text
+    path: ./ruleset/routing-ads.list
+    url: https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/clash-meta/find-n2/mirror/acl4ssr/Clash/BanAD.list
+    proxy: 主代理
+    interval: 86400
+  routing-app-ads:
+    type: http
+    behavior: classical
+    format: text
+    path: ./ruleset/routing-app-ads.list
+    url: https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/clash-meta/find-n2/mirror/acl4ssr/Clash/BanProgramAD.list
+    proxy: 主代理
+    interval: 86400
+  routing-ai:
+    type: http
+    behavior: classical
+    format: text
+    path: ./ruleset/routing-ai.list
+    url: https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/clash-meta/find-n2/mirror/acl4ssr/Clash/Ruleset/AI.list
+    proxy: 主代理
+    interval: 86400
+  routing-youtube:
+    type: http
+    behavior: classical
+    format: text
+    path: ./ruleset/routing-youtube.list
+    url: https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/clash-meta/find-n2/mirror/acl4ssr/Clash/Ruleset/YouTube.list
+    proxy: 主代理
+    interval: 86400
+  routing-netflix:
+    type: http
+    behavior: classical
+    format: text
+    path: ./ruleset/routing-netflix.list
+    url: https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/clash-meta/find-n2/mirror/acl4ssr/Clash/Ruleset/Netflix.list
+    proxy: 主代理
+    interval: 86400
+  routing-telegram:
+    type: http
+    behavior: classical
+    format: text
+    path: ./ruleset/routing-telegram.list
+    url: https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/clash-meta/find-n2/mirror/acl4ssr/Clash/Telegram.list
+    proxy: 主代理
+    interval: 86400
+  routing-onedrive:
+    type: http
+    behavior: classical
+    format: text
+    path: ./ruleset/routing-onedrive.list
+    url: https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/clash-meta/find-n2/mirror/acl4ssr/Clash/OneDrive.list
+    proxy: 主代理
+    interval: 86400
+  routing-bing:
+    type: http
+    behavior: classical
+    format: text
+    path: ./ruleset/routing-bing.list
+    url: https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/clash-meta/find-n2/mirror/acl4ssr/Clash/Bing.list
+    proxy: 主代理
+    interval: 86400
+  routing-microsoft:
+    type: http
+    behavior: classical
+    format: text
+    path: ./ruleset/routing-microsoft.list
+    url: https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/clash-meta/find-n2/mirror/acl4ssr/Clash/Microsoft.list
+    proxy: 主代理
+    interval: 86400
+  routing-apple:
+    type: http
+    behavior: classical
+    format: text
+    path: ./ruleset/routing-apple.list
+    url: https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/clash-meta/find-n2/mirror/acl4ssr/Clash/Apple.list
+    proxy: 主代理
+    interval: 86400
+  routing-steam-cn:
+    type: http
+    behavior: classical
+    format: text
+    path: ./ruleset/routing-steam-cn.list
+    url: https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/clash-meta/find-n2/mirror/acl4ssr/Clash/Ruleset/SteamCN.list
+    proxy: 主代理
+    interval: 86400
+  routing-epic:
+    type: http
+    behavior: classical
+    format: text
+    path: ./ruleset/routing-epic.list
+    url: https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/clash-meta/find-n2/mirror/acl4ssr/Clash/Ruleset/Epic.list
+    proxy: 主代理
+    interval: 86400
+  routing-origin:
+    type: http
+    behavior: classical
+    format: text
+    path: ./ruleset/routing-origin.list
+    url: https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/clash-meta/find-n2/mirror/acl4ssr/Clash/Ruleset/Origin.list
+    proxy: 主代理
+    interval: 86400
+  routing-sony:
+    type: http
+    behavior: classical
+    format: text
+    path: ./ruleset/routing-sony.list
+    url: https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/clash-meta/find-n2/mirror/acl4ssr/Clash/Ruleset/Sony.list
+    proxy: 主代理
+    interval: 86400
+  routing-steam:
+    type: http
+    behavior: classical
+    format: text
+    path: ./ruleset/routing-steam.list
+    url: https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/clash-meta/find-n2/mirror/acl4ssr/Clash/Ruleset/Steam.list
+    proxy: 主代理
+    interval: 86400
+  routing-nintendo:
+    type: http
+    behavior: classical
+    format: text
+    path: ./ruleset/routing-nintendo.list
+    url: https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/clash-meta/find-n2/mirror/acl4ssr/Clash/Ruleset/Nintendo.list
+    proxy: 主代理
+    interval: 86400
+  routing-china-media:
+    type: http
+    behavior: classical
+    format: text
+    path: ./ruleset/routing-china-media.list
+    url: https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/clash-meta/find-n2/mirror/acl4ssr/Clash/ChinaMedia.list
+    proxy: 主代理
+    interval: 86400
+  routing-proxy-media:
+    type: http
+    behavior: classical
+    format: text
+    path: ./ruleset/routing-proxy-media.list
+    url: https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/clash-meta/find-n2/mirror/acl4ssr/Clash/ProxyMedia.list
+    proxy: 主代理
+    interval: 86400
+  routing-china-domain:
+    type: http
+    behavior: classical
+    format: text
+    path: ./ruleset/routing-china-domain.list
+    url: https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/clash-meta/find-n2/mirror/acl4ssr/Clash/ChinaDomain.list
+    proxy: 主代理
+    interval: 86400
+  routing-china-ip:
+    type: http
+    behavior: classical
+    format: text
+    path: ./ruleset/routing-china-ip.list
+    url: https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/clash-meta/find-n2/mirror/acl4ssr/Clash/ChinaCompanyIp.list
+    proxy: 主代理
+    interval: 86400
+  routing-proxy:
+    type: http
+    behavior: classical
+    format: text
+    path: ./ruleset/routing-proxy.list
+    url: https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/clash-meta/find-n2/mirror/acl4ssr/Clash/ProxyGFWlist.list
+    proxy: 主代理
+    interval: 86400
+  shared-ths:
+    type: http
+    behavior: classical
+    format: text
+    path: ./ruleset/shared-ths.list
+    url: https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/clash-meta/shared/ths-direct.list
+    proxy: 主代理
+    interval: 86400
+  shared-chatgpt:
+    type: http
+    behavior: classical
+    format: text
+    path: ./ruleset/shared-chatgpt.list
+    url: https://raw.githubusercontent.com/DanknesSIK/shadowrocket-adblock-auto/main/clash-meta/shared/chatgpt.list
+    proxy: 主代理
+    interval: 86400
+rules:
+  - RULE-SET,routing-lan,DIRECT
+  - RULE-SET,shared-ths,DIRECT
+  - RULE-SET,routing-unban,DIRECT
+  - DOMAIN,adx.ads.heytapmobi.com,广告过滤
+  - RULE-SET,routing-ads,广告过滤
+  - RULE-SET,routing-app-ads,广告过滤
+  - RULE-SET,shared-chatgpt,ChatGPT-NonHK
+  - DOMAIN,gemini.google.com,ChatGPT-NonHK
+  - DOMAIN,aistudio.google.com,ChatGPT-NonHK
+  - DOMAIN,generativelanguage.googleapis.com,ChatGPT-NonHK
+  - RULE-SET,routing-ai,ChatGPT-NonHK
+  - RULE-SET,routing-youtube,YouTube
+  - RULE-SET,routing-netflix,Netflix
+  - RULE-SET,routing-telegram,Telegram
+  - RULE-SET,routing-onedrive,微软服务
+  - RULE-SET,routing-bing,微软服务
+  - RULE-SET,routing-microsoft,微软服务
+  - RULE-SET,routing-apple,苹果服务
+  - RULE-SET,routing-steam-cn,DIRECT
+  - RULE-SET,routing-epic,游戏平台
+  - RULE-SET,routing-origin,游戏平台
+  - RULE-SET,routing-sony,游戏平台
+  - RULE-SET,routing-steam,游戏平台
+  - RULE-SET,routing-nintendo,游戏平台
+  - RULE-SET,routing-china-media,国内直连
+  - RULE-SET,routing-proxy-media,国外媒体
+  - RULE-SET,routing-china-domain,国内直连
+  - RULE-SET,routing-china-ip,国内直连
+  - RULE-SET,routing-proxy,主代理
+  - GEOIP,CN,国内直连
+  - MATCH,漏网之鱼
+dns:
+  enable: true
+  ipv6: false
+  enhanced-mode: fake-ip
+  nameserver: [https://223.5.5.5/dns-query, https://1.1.1.1/dns-query]

@@ -10,6 +10,7 @@ on:
       - 'clash-meta/find-n2/sync.mjs'
       - 'clash-meta/find-n2/apply.mjs'
       - 'clash-meta/find-n2/apply.test.mjs'
+      - 'clash-meta/find-n2/full-routing.mjs'
       - 'clash-meta/flclash/shared-rules.yaml'
       - '.github/workflows/find-n2-clash.yml'
 permissions:
@@ -29,6 +30,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --check clash-meta/find-n2/apply.mjs
+      - run: node --check clash-meta/find-n2/full-routing.mjs
       - name: Verify existing-profile migration
         run: node --test clash-meta/find-n2/apply.test.mjs
       - name: Build checked upstream snapshot
@@ -43,4 +45,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "chore: sync checked Find N2 Clash rules"
           git push origin HEAD:main
+
 

@@ -4,7 +4,7 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 const manifest = JSON.parse(await readFile(new URL('sources.json', import.meta.url), 'utf8'));
 const mirror = new URL('mirror/', import.meta.url);
 const reportPath = new URL('upstream-status.json', import.meta.url);
-const allowedAclTypes = /^(DOMAIN(-SUFFIX|-KEYWORD)?|IP-CIDR6?|PROCESS-NAME|URL-REGEX),\S/;
+const allowedAclTypes = /^(DOMAIN(-SUFFIX|-KEYWORD)?|IP-CIDR6?|PROCESS-NAME),\S/;
 const allowedPikPakTypes = /^DOMAIN(-SUFFIX|-KEYWORD)?,[a-z0-9.-]+$/i;
 
 async function download(url) {
@@ -68,7 +68,8 @@ for (let offset = 0; offset < manifest.acl.paths.length; offset += 6) {
   const batch = manifest.acl.paths.slice(offset, offset + 6);
   const values = await Promise.all(batch.map(path => download(raw(manifest.acl, aclSha, path))));
   for (const [index, path] of batch.entries()) {
-    const text = values[index];
+    // Clash cannot inspect HTTPS paths; ACL4SSR also publishes legacy URL rules.
+    const text = values[index].split(/\r?\n/).filter(line => !line.trim().startsWith('URL-REGEX,')).join('\n');
     const output = 'acl4ssr/' + path;
     files.set(output, text);
     records.push(record(output, text, checkedAcl(text, path)));
@@ -117,4 +118,5 @@ const report = {
 };
 await writeFile(reportPath, JSON.stringify(report, null, 2) + '\n');
 console.log('Checked ' + manifest.acl.paths.length + ' ACL4SSR lists and ' + pikpak.length + ' PikPak rules.');
+
 

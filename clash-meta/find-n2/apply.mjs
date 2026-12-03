@@ -1,5 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { fullRouting } from './full-routing.mjs';
 
 const [original, output, branch = 'main'] = process.argv.slice(2);
 if (!original || !output || resolve(original) === resolve(output) || !/^[\w.-]+$/.test(branch)) {
@@ -224,6 +225,8 @@ function removePikPakDns(input) {
 }
 
 result = removePikPakDns(result);
+result = fullRouting(result, base, settings);
 
 await writeFile(output, result, { flag: 'wx' });
-console.log('Prepared a private profile with normal PikPak routing and selectable ChatGPT.');
+console.log('Prepared complete routing with selectable services, ad filtering and a final fallback.');
+

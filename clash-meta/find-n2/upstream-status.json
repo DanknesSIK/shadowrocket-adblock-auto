@@ -131,13 +131,13 @@
     },
     {
       "path": "acl4ssr/Clash/ChinaMedia.list",
-      "rules": 39,
-      "sha256": "a18ec9b9755fecb29ad2cb3ba73ad87b3d5db855d3947ef3811fd490f0904b0a"
+      "rules": 38,
+      "sha256": "0a3d94d6f632a3cab5a0884ccb95f4062059c7330f7834f073a3b465b1ef74e3"
     },
     {
       "path": "acl4ssr/Clash/ProxyMedia.list",
-      "rules": 310,
-      "sha256": "9e09ef9064889a50894cbcef6a5adcc105dbec99b784b13e2f7501e6c0e18ec2"
+      "rules": 309,
+      "sha256": "489c84e6b8448f560de19a23620323b7947eca338a560dddc298279133d97ead"
     },
     {
       "path": "acl4ssr/Clash/ProxyGFWlist.list",

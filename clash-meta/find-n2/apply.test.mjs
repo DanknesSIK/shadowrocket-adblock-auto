@@ -44,7 +44,7 @@ const initialRules = `  - GEOIP,CN,DIRECT
 `;
 const settings = JSON.parse(await readFile(new URL('sources.json', import.meta.url), 'utf8')).consumer;
 const expectedRoutes = [
-  'DOMAIN,adx.ads.heytapmobi.com,REJECT',
+  'DOMAIN,adx.ads.heytapmobi.com,广告过滤',
   'RULE-SET,shared-chatgpt,ChatGPT-NonHK',
 ];
 
@@ -141,8 +141,37 @@ function assertManagedGroups(yaml, aliases) {
 }
 
 function ruleValues(yaml) {
-  return section(yaml, 'rules').filter(line => /^\s*- /.test(line)).map(line => line.trim().slice(2));
+  return section(yaml, 'rules').filter(line => /^\s*- /.test(line)).map(line => line.trim().slice(2))
+    .filter(rule => !/^RULE-SET,(routing-|shared-ths,)/.test(rule) && !/^DOMAIN,(gemini.google.com|aistudio.google.com|generativelanguage.googleapis.com),/.test(rule));
 }
+
+test('complete service routes precede China catchalls and preserve custom exceptions', async t => {
+  const custom = '  - DOMAIN,private.example,Personal-routing\n';
+  const { input, output } = await workspace(t, profile(blockGroups, custom + initialRules));
+  succeeds(run(input, output));
+  const yaml = await readFile(output, 'utf8');
+  const rules = section(yaml, 'rules').filter(line => /^\s*- /.test(line)).map(line => line.trim().slice(2));
+  const before = (a, b) => assert.ok(rules.indexOf(a) >= 0 && rules.indexOf(a) < rules.indexOf(b), a + ' before ' + b);
+  for (const [id, target] of [['youtube','YouTube'], ['netflix','Netflix'], ['telegram','Telegram'],
+    ['microsoft','微软服务'], ['apple','苹果服务'], ['steam','游戏平台'], ['proxy-media','国外媒体']]) {
+    assert.equal(field(group(yaml, target), 'type'), 'select');
+    before(`RULE-SET,routing-${id},${target}`, 'GEOIP,CN,DIRECT');
+  }
+  before('RULE-SET,shared-ths,DIRECT', 'RULE-SET,routing-ads,广告过滤');
+  before('DOMAIN,gemini.google.com,ChatGPT-NonHK', 'RULE-SET,routing-ai,ChatGPT-NonHK');
+  before('RULE-SET,routing-ai,ChatGPT-NonHK', 'RULE-SET,routing-microsoft,微软服务');
+  before('DOMAIN,private.example,Personal-routing', 'RULE-SET,routing-china-domain,国内直连');
+  assert.equal(rules.at(-1), 'MATCH,漏网之鱼');
+  assert.equal(rules.filter(rule => /^(MATCH|FINAL),/.test(rule)).length, 1);
+  assert.ok(field(group(yaml, '广告过滤'), 'proxies').includes('REJECT'));
+  assert.ok(field(group(yaml, '广告过滤'), 'proxies').includes('DIRECT'));
+  assert.ok(field(group(yaml, '漏网之鱼'), 'proxies').includes('Personal-routing'));
+  assert.equal(field(group(yaml, '全局自动测速'), 'interval'), '1800');
+  assert.equal(field(group(yaml, '全局自动测速'), 'tolerance'), '150');
+  const providerNames = section(yaml, 'rule-providers').filter(line => /^  [\w-]+:$/.test(line)).map(line => line.trim().slice(0,-1));
+  assert.equal(new Set(providerNames).size, providerNames.length);
+  for (const rule of rules.filter(rule => rule.startsWith('RULE-SET,'))) assert.ok(providerNames.includes(rule.split(',')[1]));
+});
 
 for (const [format, groups] of [['block', blockGroups], ['inline', inlineGroups]]) {
   test(`upgrades ${format} legacy groups, preserves user data, and prioritizes service routes`, async t => {
@@ -154,7 +183,7 @@ for (const [format, groups] of [['block', blockGroups], ['inline', inlineGroups]
     assert.ok(result.includes(nodes));
     assert.ok(result.includes(unmanagedGroup));
     assert.ok(result.includes('  private-rules:\n    type: file\n    behavior: classical\n    path: ./private-rules.yaml\n'));
-    assert.deepEqual(ruleValues(result), [...expectedRoutes, 'GEOIP,CN,DIRECT', 'MATCH,Personal-routing']);
+    assert.deepEqual(ruleValues(result), [...expectedRoutes, 'GEOIP,CN,DIRECT', 'MATCH,漏网之鱼']);
     assert.equal(await readFile(input, 'utf8'), source);
   });
 }
@@ -190,7 +219,7 @@ test('migrates a rules block containing only old managed entries', async t => {
   const { input, output } = await workspace(t, profile(blockGroups, onlyManaged));
   succeeds(run(input, output));
   const result = await readFile(output, 'utf8');
-  assert.deepEqual(ruleValues(result), [...expectedRoutes, 'MATCH,Personal-routing']);
+  assert.deepEqual(ruleValues(result), [...expectedRoutes, 'MATCH,漏网之鱼']);
   assert.ok(result.includes('dns:\n  enable: true\n  nameserver: [system]\n'));
 });
 
@@ -248,3 +277,4 @@ test('restores screenshot nodes while keeping regional and metadata filters', as
     }
   }
 });
+
