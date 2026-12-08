@@ -278,3 +278,22 @@ test('restores screenshot nodes while keeping regional and metadata filters', as
   }
 });
 
+
+test('ticket 104263 excludes failed transit from managed pools and separates entry choices', async t => {
+  const { input, output } = await workspace(t, profile());
+  succeeds(run(input, output));
+  const yaml = await readFile(output, 'utf8');
+  for (const name of ['主代理', '全局自动测速', 'ChatGPT-NonHK', 'ChatGPT-自动测速', 'YouTube',
+    'Netflix', 'Telegram', '微软服务', '苹果服务', '中转线路1', '中转线路2']) {
+    const raw = field(group(yaml, name), 'exclude-filter');
+    const pattern = raw.startsWith('"') ? JSON.parse(raw) : raw.slice(1, -1);
+    const regex = new RegExp(pattern.replace(/^\\(\\?i\\)/, ''), 'i');
+    for (const node of ['中转线路3-日本01', '中转节点0-新加坡01', '中转线路0-台湾01']) {
+      assert.ok(regex.test(node), name + ' must exclude ' + node);
+    }
+    assert.ok(!regex.test('中转线路1-日本01'));
+    assert.ok(!regex.test('中转线路2-新加坡OVH01'));
+    assert.ok(!regex.test('中转线路30-日本01'), 'do not confuse 3 with 30');
+  }
+  assert.equal(field(group(yaml, '主代理'), 'proxies'), '[全局自动测速, 中转线路1, 中转线路2]');
+});

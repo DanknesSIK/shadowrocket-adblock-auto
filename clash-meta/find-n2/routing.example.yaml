@@ -13,20 +13,21 @@ proxy-groups:
     type: select
     proxies: [ChatGPT-自动测速]
     include-all: true
-    exclude-filter: '(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|港|hong[ _-]*kong|(^|[^a-z])hkg?([^a-z]|$)|🇭🇰|剩余|流量|到期|过期|套餐|官网|网址|订阅|公告|^回家页[:：]'
+    exclude-filter: '(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|港|hong[ _-]*kong|(^|[^a-z])hkg?([^a-z]|$)|🇭🇰|剩余|流量|到期|过期|套餐|官网|网址|订阅|公告|^回家页[:：]|中转[ \t]*(?:线路|节点)[ \t]*[03](?:[^0-9]|$)'
     empty-fallback: REJECT
-  - name: 主代理
-    type: select
-    proxies: [全局自动测速]
-    include-all: true
   - name: 国内直连
     type: select
     proxies: [DIRECT, 主代理]
+  - name: 主代理
+    type: select
+    proxies: [全局自动测速, 中转线路1, 中转线路2]
+    include-all: true
+    exclude-filter: "(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|剩余流量|套餐到期|过期时间|距离下次重置|重置时间|^网址[:：]|^回家页[:：]|中转[ \\t]*(?:线路|节点)[ \\t]*[03](?:[^0-9]|$)"
   - name: ChatGPT-自动测速
     type: url-test
     hidden: true
     include-all: true
-    exclude-filter: '(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|港|hong[ _-]*kong|(^|[^a-z])hkg?([^a-z]|$)|🇭🇰|剩余|流量|到期|过期|套餐|官网|网址|订阅|公告|^回家页[:：]'
+    exclude-filter: '(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|港|hong[ _-]*kong|(^|[^a-z])hkg?([^a-z]|$)|🇭🇰|剩余|流量|到期|过期|套餐|官网|网址|订阅|公告|^回家页[:：]|中转[ \t]*(?:线路|节点)[ \t]*[03](?:[^0-9]|$)'
     url: https://www.gstatic.com/generate_204
     expected-status: 204
     interval: 1800
@@ -37,48 +38,60 @@ proxy-groups:
     type: select
     proxies: ["主代理","全局自动测速","DIRECT"]
     include-all: true
-    exclude-filter: "(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|剩余流量|套餐到期|过期时间|距离下次重置|重置时间|^网址[:：]|^回家页[:：]"
+    exclude-filter: "(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|剩余流量|套餐到期|过期时间|距离下次重置|重置时间|^网址[:：]|^回家页[:：]|中转[ \\t]*(?:线路|节点)[ \\t]*[03](?:[^0-9]|$)"
   - name: Netflix
     type: select
     proxies: ["主代理","全局自动测速","DIRECT"]
     include-all: true
-    exclude-filter: "(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|剩余流量|套餐到期|过期时间|距离下次重置|重置时间|^网址[:：]|^回家页[:：]"
+    exclude-filter: "(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|剩余流量|套餐到期|过期时间|距离下次重置|重置时间|^网址[:：]|^回家页[:：]|中转[ \\t]*(?:线路|节点)[ \\t]*[03](?:[^0-9]|$)"
   - name: Telegram
     type: select
     proxies: ["主代理","全局自动测速","DIRECT"]
     include-all: true
-    exclude-filter: "(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|剩余流量|套餐到期|过期时间|距离下次重置|重置时间|^网址[:：]|^回家页[:：]"
+    exclude-filter: "(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|剩余流量|套餐到期|过期时间|距离下次重置|重置时间|^网址[:：]|^回家页[:：]|中转[ \\t]*(?:线路|节点)[ \\t]*[03](?:[^0-9]|$)"
   - name: 微软服务
     type: select
     proxies: ["DIRECT","主代理","全局自动测速"]
     include-all: true
-    exclude-filter: "(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|剩余流量|套餐到期|过期时间|距离下次重置|重置时间|^网址[:：]|^回家页[:：]"
+    exclude-filter: "(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|剩余流量|套餐到期|过期时间|距离下次重置|重置时间|^网址[:：]|^回家页[:：]|中转[ \\t]*(?:线路|节点)[ \\t]*[03](?:[^0-9]|$)"
   - name: 苹果服务
     type: select
     proxies: ["DIRECT","主代理","全局自动测速"]
     include-all: true
-    exclude-filter: "(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|剩余流量|套餐到期|过期时间|距离下次重置|重置时间|^网址[:：]|^回家页[:：]"
+    exclude-filter: "(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|剩余流量|套餐到期|过期时间|距离下次重置|重置时间|^网址[:：]|^回家页[:：]|中转[ \\t]*(?:线路|节点)[ \\t]*[03](?:[^0-9]|$)"
   - name: 国外媒体
     type: select
     proxies: ["主代理","全局自动测速","DIRECT"]
     include-all: true
-    exclude-filter: "(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|剩余流量|套餐到期|过期时间|距离下次重置|重置时间|^网址[:：]|^回家页[:：]"
+    exclude-filter: "(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|剩余流量|套餐到期|过期时间|距离下次重置|重置时间|^网址[:：]|^回家页[:：]|中转[ \\t]*(?:线路|节点)[ \\t]*[03](?:[^0-9]|$)"
   - name: 游戏平台
     type: select
     proxies: ["主代理","DIRECT","全局自动测速"]
     include-all: true
-    exclude-filter: "(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|剩余流量|套餐到期|过期时间|距离下次重置|重置时间|^网址[:：]|^回家页[:：]"
+    exclude-filter: "(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|剩余流量|套餐到期|过期时间|距离下次重置|重置时间|^网址[:：]|^回家页[:：]|中转[ \\t]*(?:线路|节点)[ \\t]*[03](?:[^0-9]|$)"
   - name: 广告过滤
     type: select
     proxies: ["REJECT","DIRECT"]
   - name: 漏网之鱼
     type: select
     proxies: ["主代理","DIRECT","全局自动测速"]
+  - name: 中转线路1
+    type: select
+    include-all: true
+    filter: "中转[ \\t]*(?:线路|节点)[ \\t]*1(?:[^0-9]|$)"
+    exclude-filter: "(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|剩余流量|套餐到期|过期时间|距离下次重置|重置时间|^网址[:：]|^回家页[:：]|中转[ \\t]*(?:线路|节点)[ \\t]*[03](?:[^0-9]|$)"
+    empty-fallback: REJECT
+  - name: 中转线路2
+    type: select
+    include-all: true
+    filter: "中转[ \\t]*(?:线路|节点)[ \\t]*2(?:[^0-9]|$)"
+    exclude-filter: "(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|剩余流量|套餐到期|过期时间|距离下次重置|重置时间|^网址[:：]|^回家页[:：]|中转[ \\t]*(?:线路|节点)[ \\t]*[03](?:[^0-9]|$)"
+    empty-fallback: REJECT
   - name: 全局自动测速
     type: url-test
     hidden: true
     include-all: true
-    exclude-filter: "(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|剩余流量|套餐到期|过期时间|距离下次重置|重置时间|^网址[:：]|^回家页[:：]"
+    exclude-filter: "(?i)^(DIRECT|REJECT(-DROP)?|PASS|COMPATIBLE)$|剩余流量|套餐到期|过期时间|距离下次重置|重置时间|^网址[:：]|^回家页[:：]|中转[ \\t]*(?:线路|节点)[ \\t]*[03](?:[^0-9]|$)"
     url: https://www.gstatic.com/generate_204
     expected-status: 204
     interval: 1800

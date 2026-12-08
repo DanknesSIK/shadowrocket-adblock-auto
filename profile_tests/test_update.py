@@ -58,6 +58,21 @@ class UpdateTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 updater.current_upstream()
 
+
+    def test_ticket_104263_filters_bad_transit_in_every_dynamic_group(self):
+        sections, groups, _ = validator.check_profile(updater.pin(TEMPLATE, SHA))
+        for line in sections['Proxy Group']:
+            if 'policy-regex-filter=' not in line:
+                continue
+            name = line.split(' = ', 1)[0]
+            value = line.split('policy-regex-filter=', 1)[1].split(',url=', 1)[0]
+            regex = validator.re.compile(value)
+            for node in ['中转线路3-日本01', '中转节点0-新加坡01', '中转线路0-台湾01']:
+                self.assertFalse(regex.search(node), name + ' admitted ' + node)
+        self.assertEqual(groups['手动选择'], [])
+        self.assertTrue(next(row for row in sections['Proxy Group']
+            if row.startswith('节点选择 = ')).endswith('policy-select-name=手动选择'))
+
     def workspace(self, raw):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
