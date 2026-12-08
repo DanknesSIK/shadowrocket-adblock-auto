@@ -53,7 +53,7 @@ export function fullRouting(input, base, settings) {
   const metadata = settings.excludeFilter;
   const previousFinal = block(input, 'rules')[0].split(/\r?\n/).map(line => value(line.trim().replace(/^-\s*/, '')))
     .find(line => /^(MATCH|FINAL),/.test(line))?.split(',')[1];
-  const groupNames = new Set(categories.map(([name]) => name).concat('全局自动测速', '主代理', '中转线路1', '中转线路2'));
+  const groupNames = new Set(categories.map(([name]) => name).concat('全局自动测速', '主代理', '国内直连', '中转线路1', '中转线路2'));
   let output = replace(input, 'proxy-groups', old => {
     const indent = /^([ \t]*)-(?:[ \t]+|(?=\r?$))/m.exec(old)?.[1];
     if (indent === undefined) throw Error('Missing group sequence');
@@ -86,7 +86,7 @@ export function fullRouting(input, base, settings) {
       '- name: 主代理', '  type: select', '  proxies: [全局自动测速, 中转线路1, 中转线路2]',
       '  include-all: true', '  exclude-filter: ' + JSON.stringify(metadata)
     ]);
-    if (!names.has('国内直连')) baseGroups.push([
+    baseGroups.push([
       '- name: 国内直连', '  type: select', '  proxies: [DIRECT, 主代理]'
     ]);
     for (const number of [1, 2]) entries.push([

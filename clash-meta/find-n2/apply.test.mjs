@@ -287,7 +287,7 @@ test('ticket 104263 excludes failed transit from managed pools and separates ent
     'Netflix', 'Telegram', '微软服务', '苹果服务', '中转线路1', '中转线路2']) {
     const raw = field(group(yaml, name), 'exclude-filter');
     const pattern = raw.startsWith('"') ? JSON.parse(raw) : raw.slice(1, -1);
-    const regex = new RegExp(pattern.replace(/^\\(\\?i\\)/, ''), 'i');
+    const regex = new RegExp(pattern.startsWith('(?i)') ? pattern.slice(4) : pattern, 'i');
     for (const node of ['中转线路3-日本01', '中转节点0-新加坡01', '中转线路0-台湾01']) {
       assert.ok(regex.test(node), name + ' must exclude ' + node);
     }
