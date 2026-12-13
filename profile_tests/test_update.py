@@ -73,6 +73,21 @@ class UpdateTests(unittest.TestCase):
         self.assertTrue(next(row for row in sections['Proxy Group']
             if row.startswith('节点选择 = ')).endswith('policy-select-name=手动选择'))
 
+    def test_measured_pools_and_prefixed_regions(self):
+        sections, groups, _ = validator.check_profile(updater.pin(TEMPLATE, SHA))
+        filters = {line.split(" = ")[0]: validator.re.compile(
+            line.split("policy-regex-filter=")[1].split(",url=")[0])
+            for line in sections["Proxy Group"] if "policy-regex-filter=" in line}
+        for name, node in [("日常优选", "日本aw6"), ("下载优选", "中转线路2-日本01")]:
+            self.assertIn(name, groups["节点选择"])
+            self.assertTrue(filters[name].search(node))
+            self.assertFalse(filters[name].search(node + "0"))
+            self.assertFalse(filters[name].search("剩余流量 " + node))
+        for region in ["日本", "香港", "台湾", "新加坡", "韩国", "美国"]:
+            regex = filters[region + "节点"]
+            self.assertTrue(regex.search("中转线路2-" + region + "01"))
+            self.assertFalse(regex.search("中转线路3-" + region + "01"))
+
     def workspace(self, raw):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
