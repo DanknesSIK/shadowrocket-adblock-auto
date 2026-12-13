@@ -1,9 +1,9 @@
 {
-  "validated_at": "2026-12-13T12:34:35.427420+08:00",
+  "validated_at": "2026-12-09T00:17:10.175471+08:00",
   "profile": "profiles/FengGe.conf",
-  "profile_bytes": 16799,
-  "profile_sha256": "c6069625d0e4d2385c25e22de500928ed3657051b87a1f10d991c2c7a14dab6e",
-  "groups": 32,
+  "profile_bytes": 16277,
+  "profile_sha256": "337201505de91244d807ab6740ad2ec0fef370525a5427971f60fe92a3ec61ac",
+  "groups": 30,
   "local_rule_lines": 130,
   "remote_files": 17,
   "expanded_rule_entries": 10078,
@@ -549,8 +549,8 @@
   },
   "pikpak_strict_profile": {
     "path": "profiles/FengGe-PikPak-Strict.conf",
-    "bytes": 16813,
-    "sha256": "6d2496f103173012efa09aa6c6a90ee3b60242f0686821ad82fdf2ad2183a22b",
+    "bytes": 16291,
+    "sha256": "8b466c927959dc91f0d5840c0428555e7f4bbc0441558da0eb87ed56f7c23bce",
     "sample_checks_passed": 75,
     "mode": "normal-profile-compatibility",
     "device_tested": false

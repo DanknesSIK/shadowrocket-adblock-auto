@@ -1,3 +1,0 @@
-profiles/*.conf text eol=lf
-templates/*.conf text eol=lf
-profiles/validation-report.json text eol=lf

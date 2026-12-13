@@ -295,26 +295,5 @@ test('ticket 104263 excludes failed transit from managed pools and separates ent
     assert.ok(!regex.test('中转线路2-新加坡OVH01'));
     assert.ok(!regex.test('中转线路30-日本01'), 'do not confuse 3 with 30');
   }
-  for (const name of ['日常优选', '下载优选']) {
-    assert.equal(field(group(yaml, name), 'proxies'), '[全局自动测速]');
-    const exact = new RegExp(JSON.parse(field(group(yaml, name), 'filter')));
-    assert.ok(exact.test('日本aw8') && !exact.test('日本aw80'));
-  }
-  assert.equal(field(group(yaml, '主代理'), 'proxies'), '[全局自动测速, 日常优选, 下载优选, 中转线路1, 中转线路2]');
-});
-
-test('rank present nodes only, keep a general fallback and never match a near name', async t => {
-  const original = profile().replace('proxies:\n', 'proxies:\n' +
-    '  - {name: 日本aw8, type: socks5, server: 192.0.2.2, port: 1080}\n' +
-    '  - name: "日本aw6"\n    type: socks5\n    server: 192.0.2.3\n    port: 1080\n' +
-    '  - {type: socks5, name: 中转线路2-日本01, server: 192.0.2.4, port: 1080}\n' +
-    '  - {name: 日本aw30, type: socks5, server: 192.0.2.5, port: 1080}\n');
-  const {input, output} = await workspace(t, original);
-  succeeds(run(input, output));
-  const yaml = await readFile(output, 'utf8');
-  assert.match(field(group(yaml, '主代理'), 'proxies'), /^\[日常优选,/);
-  assert.deepEqual(JSON.parse(field(group(yaml, '日常优选'), 'proxies')), ['日本aw6','日本aw8','全局自动测速']);
-  assert.deepEqual(JSON.parse(field(group(yaml, '下载优选'), 'proxies')), ['日本aw8','中转线路2-日本01','日本aw6','全局自动测速']);
-  succeeds(run(output, output + '.again'));
-  assert.equal(await readFile(output + '.again','utf8'), yaml);
+  assert.equal(field(group(yaml, '主代理'), 'proxies'), '[全局自动测速, 中转线路1, 中转线路2]');
 });

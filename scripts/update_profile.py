@@ -60,20 +60,9 @@ def render_shared_rules(text, root):
     consumer = json.loads((shared / "sources.json").read_text(encoding="utf-8"))["consumer"]
     ths = read_shared_domains(root / "clash-meta/shared/ths-direct.list")
     chatgpt = read_shared_domains(root / "clash-meta/shared/chatgpt.list")
-    pools = consumer["measuredPools"]
-    require(set(pools) == {"日常优选", "下载优选"}, "Unexpected measured groups")
-    measured = []
-    for name, nodes in pools.items():
-        require(isinstance(nodes, list) and 0 < len(nodes) <= 8 and len(nodes) == len(set(nodes))
-                and all(re.fullmatch(r"[A-Za-z0-9一-龥-]+", node) for node in nodes),
-                "Invalid measured node names")
-        pattern = "^(?:" + "|".join(nodes) + ")$"
-        measured.append(f"{name} = url-test,policy-regex-filter={pattern},"
-                        "url=https://www.gstatic.com/generate_204,interval=1800,tolerance=50,timeout=8")
     ad_rule = consumer["adRule"]
     require(re.fullmatch(r"DOMAIN,[a-z0-9.-]+,REJECT", ad_rule), "Invalid exact ad reject rule")
     for marker, value in {
-        "# @measured-pools": "\n".join(measured),
         "# @shared-ad-reject": ad_rule,
         "# @shared-ths": "\n".join(row + ",DIRECT" for row in ths),
         "# @shared-chatgpt": "\n".join(row + ",ChatGPT/Gemini" for row in chatgpt),

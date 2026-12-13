@@ -42,10 +42,6 @@
     "path": "rule/Clash/PikPak/PikPak.yaml"
   },
   "consumer": {
-    "measuredPools": {
-      "日常优选": ["日本aw6", "日本aw3", "日本aw8", "日本aw2"],
-      "下载优选": ["日本aw8", "中转线路2-日本01", "日本aw6", "日本aw3"]
-    },
     "refreshSeconds": 86400,
     "adRule": "DOMAIN,adx.ads.heytapmobi.com,REJECT",
     "pikpakGroup": "PikPak-Auto",
